@@ -188,6 +188,172 @@ Concrete notebook, that's the story of me
     },
   },
   {
+    id: "tulsa_shuffle",
+    title: "Slow River Road",
+    prompt: "a lazy Sunday on a porch in Oklahoma, nowhere to be, letting the day roll by",
+    lyrics: `[intro]
+
+[verse]
+Got no hurry, got no plan
+Sun is sinking on the cotton land
+Old dog sleeping by the screen door
+Don't need nothing, don't want more
+
+[chorus]
+Slow river road, slow river road
+Ain't nobody gonna make me go
+Let the world spin a little too fast
+Slow river road gonna make it last
+
+[verse]
+Radio humming something low
+Coffee's cold but I don't know
+Neighbor waving from his truck
+Tip my hat and trust my luck
+
+[chorus]
+Slow river road, slow river road
+Ain't nobody gonna make me go
+Let the world spin a little too fast
+Slow river road gonna make it last
+
+[guitar solo]
+
+[verse]
+Shadows stretching down the lane
+Smells a little like the rain
+If you're looking, I'll be here
+Same old chair, same old year
+
+[chorus]
+Slow river road, slow river road
+Ain't nobody gonna make me go
+
+[outro]`,
+    values: {
+      style: "tulsa sound, laid-back blues rock, swampy shuffle groove, simple drum machine with brushed snare, muted fingerpicked electric guitar, warm round bass, sparse organ, dry intimate mix, relaxed half-whispered low male vocals, understated",
+      vocals: "song", vocal_language: "en", duration: 165, bpm: 100, keyscale: "A minor", timesignature: "4",
+    },
+  },
+  {
+    id: "slow_blues",
+    title: "Long Way Down the Line",
+    prompt: "a smoky club after midnight, the band locked in, one guitar crying over everything",
+    lyrics: `[intro]
+
+[verse]
+I been walking since the morning
+Got the dust of this whole town on my shoes
+Yes, I been walking since the morning
+Carrying nothing but these worn-out blues
+
+[chorus]
+It's a long way down the line, baby
+Such a long way down the line
+Every mile I keep on moving
+Takes me further from your mind
+
+[guitar solo]
+
+[verse]
+Left a letter on the table
+Said I'd come back when the river runs dry
+Left a letter on the table
+Never told you the reason why
+
+[chorus]
+It's a long way down the line, baby
+Such a long way down the line
+Every mile I keep on moving
+Takes me further from your mind
+
+[guitar solo]
+
+[outro]`,
+    values: {
+      style: "slow electric blues rock, expressive stratocaster lead guitar with long string bends and vibrato, hammond organ, steady laid-back drums, warm bass, soulful slightly raspy male vocals, 70s classic rock feel, emotional guitar solos",
+      vocals: "song", vocal_language: "en", duration: 210, bpm: 66, keyscale: "E minor", timesignature: "6",
+    },
+  },
+  {
+    id: "neo_soul",
+    title: "Velvet Hours",
+    prompt: "a slow Sunday morning in a sunlit apartment, coffee, vinyl and no plans",
+    lyrics: `[intro]
+
+[verse]
+Morning light on the windowsill
+Records spinning and the world stands still
+You hum along to a melody
+Nothing out there that we need to be
+
+[chorus]
+Velvet hours, take your time
+Let the sunlight slowly climb
+Hold me close, the day can wait
+Velvet hours, it's never late
+
+[verse]
+Steam is rising from the cup in your hand
+Half a dream that we never planned
+Every minute moving soft and slow
+Baby, there is nowhere else to go
+
+[chorus]
+Velvet hours, take your time
+Let the sunlight slowly climb
+Hold me close, the day can wait
+Velvet hours, it's never late
+
+[bridge]
+Ooh, the clock forgot our names
+Ooh, and nothing is the same
+
+[outro]`,
+    values: {
+      style: "neo soul, warm rhodes, laid-back swung drums, deep round bass, lush jazzy chords, layered harmonies, smooth female vocals, intimate, warm",
+      vocals: "song", vocal_language: "en", duration: 180, bpm: 84, keyscale: "F major", timesignature: "4",
+    },
+  },
+  {
+    id: "bossa_nova",
+    title: "Salt and Sunlight",
+    prompt: "a quiet beach town in the late afternoon, sea breeze through an open window",
+    lyrics: `[intro]
+
+[verse]
+Salt upon your shoulders
+Sunlight in your hair
+Afternoon is older
+Than the summer air
+
+[chorus]
+Stay a little longer
+Let the tide come in
+Every wave is softer
+When it starts again
+
+[verse]
+Footprints on the water
+Fading into blue
+Nothing that I'm after
+Only being near you
+
+[chorus]
+Stay a little longer
+Let the tide come in
+Every wave is softer
+When it starts again
+
+[instrumental]
+
+[outro]`,
+    values: {
+      style: "bossa nova, nylon string guitar, soft brushed drums, upright bass, gentle flute, breathy soft male vocals, warm, relaxed, sunny",
+      vocals: "song", vocal_language: "en", duration: 165, bpm: 128, keyscale: "D major", timesignature: "4",
+    },
+  },
+  {
     id: "lofi",
     title: "Window Seat",
     prompt: "a rainy afternoon in a small café, studying by the window",
@@ -225,6 +391,36 @@ Concrete notebook, that's the story of me
     values: {
       style: "deep house, four on the floor, warm sub bass, soft chord stabs, airy pads, groovy, instrumental",
       vocals: "instrumental", vocal_language: "en", duration: 180, bpm: 122, keyscale: "A minor", timesignature: "4",
+    },
+  },
+  {
+    id: "surf_rock",
+    title: "Riptide Run",
+    prompt: "a chase along the coast road in a convertible, waves crashing beside the car",
+    lyrics: "",
+    values: {
+      style: "surf rock, twangy reverb drenched electric guitar, fast tremolo picking, driving drums, punchy bass, 60s, energetic, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 120, bpm: 160, keyscale: "E minor", timesignature: "4",
+    },
+  },
+  {
+    id: "western",
+    title: "Dust and Silver",
+    prompt: "two strangers face each other on the empty main street of a desert town at high noon",
+    lyrics: "",
+    values: {
+      style: "spaghetti western soundtrack, twangy baritone guitar, lonely whistled melody, mariachi trumpet, galloping percussion, male choir chants, dramatic, cinematic, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 150, bpm: 90, keyscale: "A minor", timesignature: "4",
+    },
+  },
+  {
+    id: "liquid_dnb",
+    title: "Glass City",
+    prompt: "flying over a glittering city at night after the rain, lights reflecting everywhere",
+    lyrics: "",
+    values: {
+      style: "liquid drum and bass, fast crisp breakbeats, deep rolling sub bass, lush pads, soulful piano chords, atmospheric, uplifting, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 180, bpm: 174, keyscale: "C minor", timesignature: "4",
     },
   },
 ];
