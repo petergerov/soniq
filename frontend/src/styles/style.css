@@ -411,6 +411,13 @@ dialog.confirm-dlg { width: min(400px, calc(100vw - 32px)); padding: 22px 24px 2
   padding: 14px 22px 18px; background: rgba(28, 25, 38, .92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-top: 1px solid var(--line); border-radius: 0 0 var(--radius) var(--radius); }
 .genbar .aktion.big { min-width: 200px; }
+/* Hinweis, wenn Generieren nicht losgehen kann (Prompt und Stil leer) */
+.gen-hint { margin: 0 0 12px; padding: 8px 12px; font-size: 13px; color: var(--error);
+  background: var(--error-tint); border: 1px solid rgba(248, 113, 113, .4); border-radius: var(--radius-sm); }
+.gen-hint:not([hidden]) { animation: gen-hint-in .3s ease-out; }
+@keyframes gen-hint-in { 0%, 100% { transform: none; } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .gen-hint:not([hidden]) { animation: none; } }
+textarea[aria-invalid=true] { border-color: var(--error); box-shadow: 0 0 0 3px var(--error-tint); }
 @media (max-width: 620px) { .genbar .aktion.big { min-width: 0; padding: 0 1rem; font-size: 13px; } .genrow { gap: 10px; } }
 
 .field.lang { flex-direction: row; align-items: center; gap: 12px; margin: 4px 0 10px; }

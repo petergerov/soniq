@@ -51,6 +51,8 @@ const LOCKS_KEY = "lockedFields";
 const THEME_KEY = "diceTheme";
 /** So viele Würfelschritte lassen sich mit ↶ zurücknehmen. */
 const HISTORY_LIMIT = 30;
+/** So lange bleibt der Hinweis „Prompt oder Stil fehlt“ stehen, wenn niemand etwas einträgt. */
+const HINT_MS = 8000;
 
 interface DiceSnapshot { prompt: string; style: string }
 
@@ -74,6 +76,9 @@ export class GeneratorForm {
   private readonly form: HTMLFormElement;
   private readonly f: FormControls;
   private readonly button: HTMLButtonElement;
+  /** Hinweis über dem Generieren-Knopf, wenn Prompt und Stil leer sind */
+  private readonly hint: HTMLElement;
+  private hintTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly styleChips: StyleChips;
   private readonly styleAxes: StyleAxisSliders;
   private readonly voice: VoicePicker;
@@ -98,6 +103,7 @@ export class GeneratorForm {
     this.form = byId<HTMLFormElement>("genForm");
     this.f = this.form.elements as FormControls;
     this.button = byId<HTMLButtonElement>("genBtn");
+    this.hint = byId("genHint");
     this.undoButton = byId<HTMLButtonElement>("undoBtn");
     this.themeSelect = byId<HTMLSelectElement>("themeSelect");
     const savedTheme = storage.get(THEME_KEY);
@@ -243,6 +249,7 @@ export class GeneratorForm {
     this.sampling.refreshTexts();
     this.lyrics.sync();
     this.updateButton();
+    if (!this.hint.hidden) this.hint.textContent = this.deps.t("need_prompt");
   }
 
   /** Einstellungen eines vorhandenen Songs übernehmen ("wiederverwenden"). */
@@ -446,6 +453,7 @@ export class GeneratorForm {
 
   /** Stil-Karten und Stil-Regler an den Stil-Text anpassen. */
   private syncStyle(): void {
+    this.clearMissingDescription(false);
     this.styleChips.sync();
     this.styleAxes.sync();
     this.voice.sync();
@@ -464,11 +472,37 @@ export class GeneratorForm {
     this.undoButton.disabled = this.history.length === 0;
   }
 
+  private hasDescription(): boolean {
+    return Boolean(this.f.prompt.value.trim() || this.f.style.value.trim());
+  }
+
+  /** Prompt und Stil leer: sichtbar sagen, warum nichts startet, und zum Prompt scrollen (er liegt oft außer Sicht). */
+  private showMissingDescription(): void {
+    this.hint.textContent = this.deps.t("need_prompt");
+    this.hint.hidden = true;
+    void this.hint.offsetWidth;   // Wackeln auch beim zweiten Klick
+    this.hint.hidden = false;
+    for (const field of [this.f.prompt, this.f.style]) field.setAttribute("aria-invalid", "true");
+    const smooth = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.f.prompt.scrollIntoView({ block: "center", behavior: smooth ? "smooth" : "auto" });
+    this.f.prompt.focus({ preventScroll: true });
+    clearTimeout(this.hintTimer);
+    this.hintTimer = setTimeout(() => this.clearMissingDescription(true), HINT_MS);
+  }
+
+  /** Hinweis und Markierung entfernen: immer (force) oder nur, wenn inzwischen Prompt oder Stil Text haben. */
+  private clearMissingDescription(force: boolean): void {
+    if (this.hint.hidden || (!force && !this.hasDescription())) return;
+    clearTimeout(this.hintTimer);
+    this.hint.hidden = true;
+    for (const field of [this.f.prompt, this.f.style]) field.removeAttribute("aria-invalid");
+  }
+
   private bindSubmit(): void {
     this.form.addEventListener("submit", async (e) => {
       e.preventDefault();
-      if (!this.f.prompt.value.trim() && !this.f.style.value.trim()) {
-        this.f.prompt.focus();
+      if (!this.hasDescription()) {
+        this.showMissingDescription();
         return;
       }
       if (this.button.disabled) return;
@@ -485,6 +519,10 @@ export class GeneratorForm {
       }
       setTimeout(() => { this.button.disabled = false; }, 600);
     });
+    // Hinweis weg, sobald Prompt oder Stil Text haben: Tippen, Würfel, Bausteine, Stil-Karten
+    const recheck = () => setTimeout(() => this.clearMissingDescription(false));
+    this.form.addEventListener("input", recheck);
+    this.form.addEventListener("click", recheck);
     // Enter in einem Eingabefeld soll nicht versehentlich generieren
     this.form.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && !e.ctrlKey && !e.metaKey && (e.target as HTMLElement).tagName === "INPUT") e.preventDefault();
