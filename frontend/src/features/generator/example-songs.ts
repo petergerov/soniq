@@ -1,9 +1,18 @@
-// Beispiel-Songs (ideas.md, Idee 22): fest eingebaute Vorlagen im Vorlagen-Menü. Anders als die Würfel zeigen sie eine
-// vollständige Beschreibung und Lyrics mit [Verse]/[Chorus]-Marken. Namen übersetzt (ex_<id>), Inhalt Englisch wie alle Prompts.
+// Beispiel-Songs (ideas.md, Idee 22): fest eingebaute Vorlagen im Vorlagen-Menü, in vier Gruppen (EXAMPLE_GROUPS).
+// Anders als die Würfel zeigen sie eine vollständige Beschreibung und Lyrics mit [Verse]/[Chorus]-Marken.
+// Namen übersetzt (ex_<id>, Gruppen preset_group_<gruppe>), Inhalt Englisch wie alle Prompts.
 import type { PresetValues } from "../../../../shared/api.ts";
+
+/** Gruppe im Vorlagen-Menü */
+export type ExampleGroup = "songs" | "instrumental" | "live" | "artists";
+
+/** Reihenfolge der Gruppen im Menü */
+export const EXAMPLE_GROUPS: readonly ExampleGroup[] = ["songs", "instrumental", "live", "artists"];
 
 export interface ExampleSong {
   id: string;
+  /** Künstler-Vorlagen beschreiben nur den Klang; der Name steht allein im Menü, nie im Stil-Text ans Modell. */
+  group: ExampleGroup;
   title: string;
   prompt: string;
   /** Instrumental: "" (die Lyrics-Auswahl steht dann auf Instrumental) */
@@ -17,6 +26,7 @@ export const EXAMPLE_PREFIX = "example:";
 export const EXAMPLE_SONGS: readonly ExampleSong[] = [
   {
     id: "funk_rock",
+    group: "songs",
     title: "Neon Grease",
     prompt: "a sweaty basement club at midnight, everybody moving, tight and playful",
     lyrics: `[intro]
@@ -64,6 +74,7 @@ Can't sit still, gotta give you more
   },
   {
     id: "synthwave",
+    group: "songs",
     title: "Afterglow Drive",
     prompt: "driving along an empty coastal highway at night, city lights fading in the mirror",
     lyrics: `[intro]
@@ -106,6 +117,7 @@ Chasing the afterglow`,
   },
   {
     id: "folk_ballad",
+    group: "songs",
     title: "Kitchen Light",
     prompt: "an old farmhouse kitchen in late autumn, a letter to someone far away",
     lyrics: `[intro]
@@ -147,6 +159,7 @@ I'll keep the kitchen light on`,
   },
   {
     id: "boom_bap",
+    group: "songs",
     title: "Concrete Notebook",
     prompt: "a rapper on a rooftop at dusk, looking back on growing up in the neighborhood",
     lyrics: `[intro]
@@ -189,6 +202,7 @@ Concrete notebook, that's the story of me
   },
   {
     id: "tulsa_shuffle",
+    group: "artists",
     title: "Slow River Road",
     prompt: "a lazy Sunday on a porch in Oklahoma, nowhere to be, letting the day roll by",
     lyrics: `[intro]
@@ -237,6 +251,7 @@ Ain't nobody gonna make me go
   },
   {
     id: "slow_blues",
+    group: "artists",
     title: "Long Way Down the Line",
     prompt: "a smoky club after midnight, the band locked in, one guitar crying over everything",
     lyrics: `[intro]
@@ -277,6 +292,7 @@ Takes me further from your mind
   },
   {
     id: "neo_soul",
+    group: "songs",
     title: "Velvet Hours",
     prompt: "a slow Sunday morning in a sunlit apartment, coffee, vinyl and no plans",
     lyrics: `[intro]
@@ -317,6 +333,7 @@ Ooh, and nothing is the same
   },
   {
     id: "bossa_nova",
+    group: "songs",
     title: "Salt and Sunlight",
     prompt: "a quiet beach town in the late afternoon, sea breeze through an open window",
     lyrics: `[intro]
@@ -355,6 +372,7 @@ When it starts again
   },
   {
     id: "lofi",
+    group: "instrumental",
     title: "Window Seat",
     prompt: "a rainy afternoon in a small café, studying by the window",
     lyrics: "",
@@ -365,6 +383,7 @@ When it starts again
   },
   {
     id: "cinematic",
+    group: "instrumental",
     title: "Over the Ridge",
     prompt: "a lone rider reaches the top of a mountain ridge as the sun breaks through the clouds",
     lyrics: "",
@@ -375,6 +394,7 @@ When it starts again
   },
   {
     id: "chiptune",
+    group: "instrumental",
     title: "Level Seven",
     prompt: "the final level of a retro platform game, racing against the clock",
     lyrics: "",
@@ -385,6 +405,7 @@ When it starts again
   },
   {
     id: "deep_house",
+    group: "instrumental",
     title: "Low Tide",
     prompt: "a beach bar at sunset, the crowd slowly starting to dance",
     lyrics: "",
@@ -395,6 +416,7 @@ When it starts again
   },
   {
     id: "surf_rock",
+    group: "instrumental",
     title: "Riptide Run",
     prompt: "a chase along the coast road in a convertible, waves crashing beside the car",
     lyrics: "",
@@ -405,6 +427,7 @@ When it starts again
   },
   {
     id: "western",
+    group: "instrumental",
     title: "Dust and Silver",
     prompt: "two strangers face each other on the empty main street of a desert town at high noon",
     lyrics: "",
@@ -415,12 +438,521 @@ When it starts again
   },
   {
     id: "liquid_dnb",
+    group: "instrumental",
     title: "Glass City",
     prompt: "flying over a glittering city at night after the rain, lights reflecting everywhere",
     lyrics: "",
     values: {
       style: "liquid drum and bass, fast crisp breakbeats, deep rolling sub bass, lush pads, soulful piano chords, atmospheric, uplifting, instrumental",
       vocals: "instrumental", vocal_language: "en", duration: 180, bpm: 174, keyscale: "C minor", timesignature: "4",
+    },
+  },
+  {
+    id: "jazz_trio",
+    group: "live",
+    title: "Blue Hour Walk",
+    prompt: "a half-empty jazz club late at night, the trio playing just for themselves",
+    lyrics: "",
+    values: {
+      style: "jazz piano trio, acoustic grand piano, walking upright bass, brushed drums, swing, late night, relaxed, live recording, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 150, bpm: 120, keyscale: "F major", timesignature: "4",
+    },
+  },
+  {
+    id: "bluegrass",
+    group: "live",
+    title: "Hollow Creek",
+    prompt: "a front porch in the Appalachian hills, friends gathered with their instruments",
+    lyrics: `[intro]
+
+[verse]
+Down where the Hollow Creek runs cold and clear
+My daddy built a cabin and he settled here
+Forty acres of the stoniest ground
+And a fiddle on the wall for when the sun goes down
+
+[chorus]
+Oh, Hollow Creek, keep a-rolling on
+Carry me back to where I come from
+When the city lights have worn me thin
+Hollow Creek, won't you take me in
+
+[instrumental]
+
+[verse]
+Mama sang the hymns on a Sunday morn
+Brother worked the mill till his hands were torn
+Now the road is long and the money's slow
+But the water still remembers what I used to know
+
+[chorus]
+Oh, Hollow Creek, keep a-rolling on
+Carry me back to where I come from
+When the city lights have worn me thin
+Hollow Creek, won't you take me in
+
+[instrumental]
+
+[chorus]
+Oh, Hollow Creek, keep a-rolling on
+Carry me back to where I come from
+
+[outro]`,
+    values: {
+      style: "bluegrass, fast banjo rolls, fiddle, mandolin chops, upright bass, flatpicked acoustic guitar, high lonesome male lead vocals with three-part harmony, live, acoustic",
+      vocals: "song", vocal_language: "en", duration: 165, bpm: 130, keyscale: "G major", timesignature: "4",
+    },
+  },
+  {
+    id: "flamenco",
+    group: "live",
+    title: "Andalusian Fire",
+    prompt: "a summer night in a courtyard in Seville, dancers clapping in a circle",
+    lyrics: "",
+    values: {
+      style: "rumba flamenca, nylon string guitar with rasgueado strums and fast picados, palmas hand claps, cajon, passionate, spanish, live, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 150, bpm: 120, keyscale: "A minor", timesignature: "4",
+    },
+  },
+  {
+    id: "string_quartet",
+    group: "live",
+    title: "Letters Unsent",
+    prompt: "reading old letters by candlelight in a quiet room, memories coming back",
+    lyrics: "",
+    values: {
+      style: "classical string quartet, two violins, viola, cello, expressive, romantic, chamber music, warm hall acoustics, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 180, bpm: 72, keyscale: "C minor", timesignature: "4",
+    },
+  },
+  {
+    id: "brass_band",
+    group: "live",
+    title: "Second Line Sunday",
+    prompt: "a street parade winding through New Orleans, people dancing with umbrellas",
+    lyrics: "",
+    values: {
+      style: "new orleans brass band, second line, sousaphone bass, trumpets, trombones, saxophone, snare and bass drum parade groove, joyful, live street feel, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 150, bpm: 104, keyscale: "C major", timesignature: "4",
+    },
+  },
+  {
+    id: "celtic",
+    group: "live",
+    title: "Harbour Reel",
+    prompt: "a packed harbour pub on the Irish coast, a session in full swing",
+    lyrics: "",
+    values: {
+      style: "irish folk, fast reel, fiddle, tin whistle, bodhran, bouzouki, acoustic guitar, lively pub session, live, instrumental",
+      vocals: "instrumental", vocal_language: "en", duration: 135, bpm: 116, keyscale: "D major", timesignature: "4",
+    },
+  },
+  {
+    id: "retro_soul",
+    group: "artists",
+    title: "Smoke Rings",
+    prompt: "a dim bar in a 60s London night, a broken heart and a jukebox",
+    lyrics: `[intro]
+
+[verse]
+You blow your smoke rings at the ceiling
+Like they'll spell out how you're feeling
+I've been sitting here since nine
+Watching you pretend you're mine
+
+[pre-chorus]
+And the jukebox plays our tune
+Like it knows I'm leaving soon
+
+[chorus]
+Oh, I'm done with your smoke rings, baby
+Done with your half-told lies
+You can keep all your maybes
+I'm keeping my pride
+
+[verse]
+Mama warned me 'bout your kind
+Sweet talk and a wandering mind
+Now the barman calls me dear
+Says, honey, what you doing here
+
+[pre-chorus]
+And the jukebox plays our tune
+Like it knows I'm leaving soon
+
+[chorus]
+Oh, I'm done with your smoke rings, baby
+Done with your half-told lies
+You can keep all your maybes
+I'm keeping my pride
+
+[bridge]
+I gave you all my sweetest hours
+You gave me wilted flowers
+
+[chorus]
+Oh, I'm done with your smoke rings, baby
+I'm keeping my pride
+
+[outro]`,
+    values: {
+      style: "retro 60s soul, motown girl group sound, wall of sound production, punchy horn section with baritone sax, tambourine, upright piano, swinging drums, smoky raspy female contralto vocals with jazzy phrasing, doo-wop backing vocals",
+      vocals: "song", vocal_language: "en", duration: 180, bpm: 104, keyscale: "D minor", timesignature: "4",
+    },
+  },
+  {
+    id: "grunge_acoustic",
+    group: "artists",
+    title: "Rainwater Room",
+    prompt: "an unplugged session in a dim TV studio, candles and lilies on the stage",
+    lyrics: `[intro]
+
+[verse]
+Rainwater in the attic room
+Dripping on a broken tune
+I don't mind, I don't mind
+Leave the window open wide
+
+[chorus]
+And I'm tired, so tired
+Of the noise inside my head
+Sing me something quiet
+Something I forget
+
+[verse]
+Paper moths around the light
+Burning softly every night
+I don't mind, I don't mind
+Everything is fine
+
+[chorus]
+And I'm tired, so tired
+Of the noise inside my head
+Sing me something quiet
+Something I forget
+
+[instrumental]
+
+[chorus]
+And I'm tired, so tired
+Something I forget
+
+[outro]`,
+    values: {
+      style: "unplugged grunge, acoustic guitars, cello, soft brushed drums, muted bass, raw weary raspy male vocals, melancholic, intimate live session, 90s",
+      vocals: "song", vocal_language: "en", duration: 180, bpm: 82, keyscale: "E minor", timesignature: "4",
+    },
+  },
+  {
+    id: "grunge_electric",
+    group: "artists",
+    title: "Static Bloom",
+    prompt: "a sweaty basement show in Seattle in the early 90s, feedback and flannel",
+    lyrics: `[intro]
+
+[verse]
+Cut the wires, kill the sun
+Everybody's having fun
+Swallow every word you say
+Smile and let it fade away
+
+[pre-chorus]
+Yeah, yeah, yeah
+
+[chorus]
+Static bloom, static bloom
+Screaming in an empty room
+Turn it up and break it down
+Nobody hears a sound
+
+[verse]
+Paint the walls in neon gray
+Let the TV talk all day
+Nothing new and nothing wrong
+Hum along, hum along
+
+[pre-chorus]
+Yeah, yeah, yeah
+
+[chorus]
+Static bloom, static bloom
+Screaming in an empty room
+Turn it up and break it down
+Nobody hears a sound
+
+[guitar solo]
+
+[chorus]
+Static bloom, static bloom
+Screaming in an empty room
+
+[outro]`,
+    values: {
+      style: "90s grunge, loud quiet loud dynamics, clean chorus guitar in the verses, heavily distorted guitars in the chorus, pounding drums, driving bass, raw raspy screaming male vocals, angsty, garage",
+      vocals: "song", vocal_language: "en", duration: 180, bpm: 116, keyscale: "C minor", timesignature: "4",
+    },
+  },
+  {
+    id: "folk_gospel",
+    group: "artists",
+    title: "Rivermouth Hymn",
+    prompt: "a stone chapel by the sea, candles, and a choir singing as the storm rolls in",
+    lyrics: `[intro]
+
+[verse]
+Lay me down where the river meets the sea
+Where the salt and the silt make a bed for me
+I have walked through the fire of a thousand nights
+And I found my religion in the low lamplight
+
+[chorus]
+Sing it low, sing it like a hymn
+Let the water rise and take me in
+There's no altar in this world as true
+As the holy ground I share with you
+
+[verse]
+Your hands are the soil and your voice is the rain
+You are older than sorrow and younger than pain
+Let the preachers keep their gold and their stone
+I will kneel in the mud and call it home
+
+[chorus]
+Sing it low, sing it like a hymn
+Let the water rise and take me in
+There's no altar in this world as true
+As the holy ground I share with you
+
+[bridge]
+Oh, oh, let the river run
+Oh, oh, till the night is done
+
+[chorus]
+Sing it low, sing it like a hymn
+Let the water rise and take me in
+
+[outro]`,
+    values: {
+      style: "soulful folk rock, gospel organ, stomping drums and hand claps, fingerpicked acoustic guitar, deep warm male baritone vocals, gospel choir backing vocals, earthy, spiritual",
+      vocals: "song", vocal_language: "en", duration: 210, bpm: 76, keyscale: "D minor", timesignature: "4",
+    },
+  },
+  {
+    id: "big_band_soul",
+    group: "artists",
+    title: "Champagne and Alibis",
+    prompt: "a glamorous supper club in the 1950s, a full band on stage and a singer who has had enough",
+    lyrics: `[intro]
+
+[verse]
+You walk in at a quarter to three
+Lipstick on your collar, honey, not from me
+Got a story so polished it gleams
+But I've seen better acting on the silver screen
+
+[pre-chorus]
+Oh, darling, don't you dare
+Pour me another one and pretend you care
+
+[chorus]
+Champagne and alibis
+Diamonds full of little lies
+Swing it, baby, one more time
+I already know you're lying
+Champagne and alibis
+Play the band and dry your eyes
+I'll be dancing on my own tonight
+
+[verse]
+Tell me 'bout the meeting that ran so late
+Tell me 'bout the traffic and the broken gate
+I'll just smile and I'll sip my wine
+'Cause the curtain's coming down on you this time
+
+[pre-chorus]
+Oh, darling, don't you dare
+Pour me another one and pretend you care
+
+[chorus]
+Champagne and alibis
+Diamonds full of little lies
+Swing it, baby, one more time
+I already know you're lying
+
+[instrumental]
+
+[bridge]
+I'm not crying, darling, that's the rain
+I'm not broken, I'm just done with the game
+
+[chorus]
+Champagne and alibis
+Play the band and dry your eyes
+I'll be dancing on my own tonight
+
+[outro]`,
+    values: {
+      style: "big band soul pop, swinging brass section, upright bass, jazzy drums with big fills, piano stabs, cinematic retro 50s jazz feel, powerful soulful female vocals with sassy jazzy phrasing, dramatic",
+      vocals: "song", vocal_language: "en", duration: 195, bpm: 118, keyscale: "D minor", timesignature: "4",
+    },
+  },
+  {
+    id: "piano_soul",
+    group: "artists",
+    title: "Paper Crown",
+    prompt: "a singer alone at a grand piano on an empty stage, one spotlight",
+    lyrics: `[intro]
+
+[verse]
+You built me a kingdom out of promises
+Gave me a crown made of paper and glue
+I wore it so proudly in front of the mirror
+Never once asking if any was true
+
+[pre-chorus]
+And I held on, I held on
+
+[chorus]
+So take back your paper crown
+I don't need a throne to stand my ground
+Let it fall, let it burn, let it all come down
+I was never yours to keep, I'm taking back my crown
+
+[verse]
+The rooms were all golden whenever you entered
+And cold as December the moment you left
+I learned how to smile through a storm in the morning
+I learned how to hold every word in my chest
+
+[pre-chorus]
+And I held on, I held on
+
+[chorus]
+So take back your paper crown
+I don't need a throne to stand my ground
+Let it fall, let it burn, let it all come down
+I was never yours to keep, I'm taking back my crown
+
+[bridge]
+And if you call, I won't run
+I'm not the girl you thought you'd won
+
+[chorus]
+So take back your paper crown
+I was never yours to keep, I'm taking back my crown
+
+[outro]`,
+    values: {
+      style: "soul piano ballad, sparse grand piano, swelling strings, jazz tinged chords, powerful smoky female contralto vocals with soulful runs, emotional, slow build from intimate to a big finale",
+      vocals: "song", vocal_language: "en", duration: 210, bpm: 70, keyscale: "C minor", timesignature: "4",
+    },
+  },
+  {
+    id: "whisper_pop",
+    group: "artists",
+    title: "Lights Off",
+    prompt: "a dark bedroom at 3 am, the city humming outside the window",
+    lyrics: `[intro]
+
+[verse]
+Turn the lights off, I can see you better
+Shadows on the wall in a navy sweater
+You say nothing and it says enough
+I don't scare easy but you're scaring me, love
+
+[pre-chorus]
+Shh, don't move
+
+[chorus]
+Lights off, lights off
+Tell me everything you never told
+Lights off, lights off
+I like you better when the room is cold
+
+[verse]
+Counting heartbeats like they owe me money
+Everything you say sounds a little funny
+I could leave, but I'd rather stay
+Watch the dark eat the rest of the day
+
+[pre-chorus]
+Shh, don't move
+
+[chorus]
+Lights off, lights off
+Tell me everything you never told
+Lights off, lights off
+I like you better when the room is cold
+
+[bridge]
+I'm not afraid of the dark
+I'm afraid of where you are
+
+[chorus]
+Lights off, lights off
+I like you better when the room is cold
+
+[outro]`,
+    values: {
+      style: "dark minimal pop, whispered close-mic breathy female vocals, layered whisper harmonies, deep distorted sub bass, sparse finger snaps and clicks, eerie synth pad, intimate, moody",
+      vocals: "song", vocal_language: "en", duration: 165, bpm: 96, keyscale: "A minor", timesignature: "4",
+    },
+  },
+  {
+    id: "glam_synthpop",
+    group: "artists",
+    title: "Rhinestone Riot",
+    prompt: "a small-town girl takes the stage at a glittering drag-bar disco, the crowd going wild",
+    lyrics: `[intro]
+
+[verse]
+Left my hometown in a borrowed car
+Glitter on my eyelids, dreaming of a star
+Mama said, baby, you'll be back in a week
+Now they scream my name every night of the week
+
+[pre-chorus]
+Turn it up, turn it up, turn it up loud
+
+[chorus]
+It's a rhinestone riot
+Can't keep me quiet
+Spin me round in the disco light
+Every heart in the room is mine tonight
+Rhinestone riot
+Go on and try it
+Throw your hands up, let the glitter fly
+We were born to be too much tonight
+
+[verse]
+Small-town boys in their pickup trucks
+Never knew what to do with a girl like us
+Now the whole wide world is singing along
+To the girl they said would never belong
+
+[pre-chorus]
+Turn it up, turn it up, turn it up loud
+
+[chorus]
+It's a rhinestone riot
+Can't keep me quiet
+Spin me round in the disco light
+Every heart in the room is mine tonight
+
+[bridge]
+Hey! Hey! Shake it like you mean it
+Hey! Hey! Scream it till you feel it
+
+[chorus]
+Rhinestone riot
+Go on and try it
+Throw your hands up, let the glitter fly
+We were born to be too much tonight
+
+[outro]`,
+    values: {
+      style: "theatrical 80s synth pop, glam, big gated drums, bright analog synths, disco bass, huge sing-along chorus, campy, euphoric, powerful dramatic female vocals",
+      vocals: "song", vocal_language: "en", duration: 195, bpm: 120, keyscale: "E major", timesignature: "4",
     },
   },
 ];

@@ -5,7 +5,7 @@ import type { ApiClient } from "../../core/api-client.ts";
 import { confirmDialog, errorDialog, promptDialog } from "../../core/dialogs.ts";
 import { byId } from "../../core/dom.ts";
 import type { Translate } from "../../i18n/i18n.ts";
-import { EXAMPLE_PREFIX, EXAMPLE_SONGS, type ExampleSong } from "./example-songs.ts";
+import { EXAMPLE_GROUPS, EXAMPLE_PREFIX, EXAMPLE_SONGS, type ExampleSong } from "./example-songs.ts";
 
 export interface PresetPickerDeps {
   api: ApiClient;
@@ -83,10 +83,13 @@ export class PresetPicker {
 
   private render(selected = this.select.value): void {
     const { t } = this.deps;
-    const examples = document.createElement("optgroup");
-    examples.label = t("preset_examples");
-    examples.append(...EXAMPLE_SONGS.map((e) => new Option(t(`ex_${e.id}`), EXAMPLE_PREFIX + e.id)));
-    this.select.replaceChildren(new Option(t("preset_pick"), ""), ...this.presets.map((p) => new Option(p.name, p.name)), examples);
+    const groups = EXAMPLE_GROUPS.map((group) => {
+      const el = document.createElement("optgroup");
+      el.label = t(`preset_group_${group}`);
+      el.append(...EXAMPLE_SONGS.filter((e) => e.group === group).map((e) => new Option(t(`ex_${e.id}`), EXAMPLE_PREFIX + e.id)));
+      return el;
+    });
+    this.select.replaceChildren(new Option(t("preset_pick"), ""), ...this.presets.map((p) => new Option(p.name, p.name)), ...groups);
     const own = this.presets.find((p) => p.name.toLowerCase() === selected.toLowerCase());
     this.select.value = own ? own.name : selected.startsWith(EXAMPLE_PREFIX) ? selected : "";
     this.updateDelete();
