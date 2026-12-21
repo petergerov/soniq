@@ -91,8 +91,9 @@ Installation, ON, OFF, Song-Erzeugung (30 s und 90 s), „Server stoppen“ und 
   bzw. `data\ace-server.err.log`. Lösung dann: fehlende DLLs ins `build\Release` legen oder NVIDIA-Treiber/CUDA-Runtime installieren,
   oder `-Build`.
 - **Wählt ace-server CUDA?** In `data\ace-server.err.log` muss `[Load] ... backend: CUDA0` stehen, nicht `CPU`.
-  Backend-Auswahl: automatisch „best", erzwingen per Umgebungsvariable `GGML_BACKEND=CUDA0|Vulkan0|CPU`
-  (so startet ON im Modus split das Sprachmodell mit `GGML_BACKEND=CPU`).
+  Backend-Auswahl: automatisch „best", erzwingen seit acestep.cpp 6013134 mit `--device CUDA0|Vulkan0|CPU`
+  (vorher Umgebungsvariable `GGML_BACKEND`). Im Modus split startet `start.ps1` das Sprachmodell mit `--device CPU`,
+  wenn `ace-server --help` die Option kennt, und setzt für ältere Builds zusätzlich `GGML_BACKEND=CPU`.
 - **Selbsttest:** Auf dem Mac M4 rechnet das 1.7B-Sprachmodell unter Metal falsch (0 Codes), daher der Test.
   Ob das unter CUDA auch passiert, ist unbekannt. Ergebnis steht in der Installer-Ausgabe („Modus single/split").
 - **`Start-Process -RedirectStandardOutput`** braucht getrennte Dateien für stdout/stderr, daher `*.log` + `*.err.log`.

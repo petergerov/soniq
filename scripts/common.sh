@@ -12,7 +12,7 @@ LM_PORT=8086      # ace-server Sprachmodell (nur im Modus "split", auf CPU)
 
 # Getestete acestep.cpp-Version (voller Commit-Hash); neuere könnten die API ändern.
 ACESTEP_REPO="https://github.com/ServeurpersoCom/acestep.cpp"
-ACESTEP_REV="b7ba6d9ce2f19ca7627fb8f340032c3ebe8ae253"
+ACESTEP_REV="dea01b490beb0a58dfd6d4b8d37bfb8392236176"
 # Modelle: feste Revision des Hugging-Face-Repos, Dateien werden nach dem Download per SHA-256 geprüft.
 HF_BASE="https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a"
 # Datei:Größe in MB:SHA-256. xl-sft ist das optionale XL-Klangmodell (nur auf Wunsch geladen), lm-* wird nach Auswahl geladen,
@@ -96,6 +96,14 @@ lade_conf() {   # engine.conf als key=value lesen, nicht ausführen
   VAE_CHUNK=$(sed -n 's/^VAE_CHUNK=//p' "$CONF" | tail -1)
   KEEP_LOADED=$(sed -n 's/^KEEP_LOADED=//p' "$CONF" | tail -1)
   [ -n "$MODE" ] || MODE=split
+}
+
+# Argumente, die ace-server ($1) auf die CPU legen: acestep.cpp wählt das Gerät seit 6013134 mit --device. Ein älterer
+# Build (z. B. nach git pull, bevor install lief) bricht bei der unbekannten Option ab und liest stattdessen die
+# Umgebungsvariable GGML_BACKEND=CPU, deshalb setzen die Aufrufer beides; neue Builds ignorieren die Variable.
+cpu_device_arg() {
+  "$1" --help 2>&1 | grep -q -- "--device" && echo "--device CPU"
+  return 0
 }
 
 # demucs.cpp auf DEMUCS_REV bringen (Klon, Checkout, Submodule).

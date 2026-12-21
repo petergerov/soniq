@@ -55,8 +55,12 @@ if ($MODE -eq "split") {
         Write-Host "Language model server is already running (port $LM_PORT)."
     } else {
         Write-Host "Starting language model server (CPU)..."
+        # acestep.cpp wählt das Gerät seit 6013134 mit --device; ältere Builds (die fertigen Binaries sind nicht
+        # versioniert) brechen bei der unbekannten Option ab und lesen GGML_BACKEND, das neue Builds ignorieren.
+        $LM_ARGS = @("--host", "127.0.0.1", "--port", $LM_PORT)
+        if ((& $ACE --help 2>&1 | Out-String) -match "--device") { $LM_ARGS += @("--device", "CPU") }
         $env:GGML_BACKEND = "CPU"
-        Start-Hintergrund $ACE (@("--host", "127.0.0.1", "--port", $LM_PORT) + $SERVER_ARGS) (Join-Path $DATA "ace-lm.log") | Out-Null
+        Start-Hintergrund $ACE ($LM_ARGS + $SERVER_ARGS) (Join-Path $DATA "ace-lm.log") | Out-Null
         Remove-Item Env:\GGML_BACKEND
     }
 }

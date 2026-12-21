@@ -35,7 +35,7 @@ if [ "$MODE" = "split" ]; then
     echo "Language model server is already running (port $LM_PORT)."
   else
     echo "Starting language model server (CPU)..."
-    GGML_BACKEND=CPU nohup "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" \
+    GGML_BACKEND=CPU nohup "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" $(cpu_device_arg "$ENGINE/build/ace-server") \
       --models "$MODELS" --max-batch 1 > "$DATA/ace-lm.log" 2>&1 &
     disown
   fi

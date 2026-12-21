@@ -23,7 +23,7 @@ The installer
 1. checks chip, memory and free disk space,
 2. suggests the matching language model (0.6B below 12 GB, 1.7B up to 24 GB, 4B above),
 3. installs what is missing: Apple developer tools, Node.js (portable, in `runtime/`), `cmake` (no Homebrew, no password),
-4. builds acestep.cpp in the tested version (`b7ba6d9`),
+4. builds acestep.cpp in the tested version (`dea01b4`),
 5. downloads only the models it needs (resumable),
 6. tests whether the language model computes correctly on the graphics chip (otherwise CPU, see below),
 7. sets up the icons for **start / stop** and starts the app.
@@ -113,7 +113,7 @@ git clone https://github.com/petergerov/soniq.git ~/soniq
 cd ~/soniq
 # Build the model server in the tested version (the hash is in scripts/common.sh)
 git clone --recurse-submodules https://github.com/ServeurpersoCom/acestep.cpp engine/acestep.cpp
-(cd engine/acestep.cpp && git checkout b7ba6d9 && ./buildcuda.sh)     # or ./buildvulkan.sh, ./buildcpu.sh
+(cd engine/acestep.cpp && git checkout dea01b4 && ./buildcuda.sh)     # or ./buildvulkan.sh, ./buildcpu.sh
 # Download models: the three fixed ones plus one language model (URL and SHA-256 in scripts/common.sh)
 (cd engine/acestep.cpp && ./models.sh --lm 1.7B --sft) && mkdir -p models && mv engine/acestep.cpp/models/*.gguf models/
 # Operating mode: one server for everything
@@ -209,10 +209,11 @@ Releases: on every tag `v*`, GitHub Actions attach platform packages to the same
 - **Debian/Ubuntu server:** `.github/workflows/debian-server.yml` → `soniq_<version>_amd64.deb` and `_arm64.deb` (Vulkan + systemd; see [`linux/README.md`](linux/README.md))
 ## Graphics chip and the two modes
 
-On the Apple M4, the language model produces wrong results under Metal in acestep.cpp `b7ba6d9`
-(0 audio codes). The installer detects this with a short trial run and writes to `data/engine.conf`:
+Up to acestep.cpp `b7ba6d9`, the 1.7B language model produced wrong results under Metal on M1 to M4 chips without
+the Metal tensor API (0 audio codes). acestep.cpp fixed this in `ad20825`, part of the tested version `dea01b4`.
+The installer still checks it with a short trial run and writes to `data/engine.conf`:
 
-- `MODE=split` – language model on the CPU (port 8086), sound generation on Metal (port 8085)
+- `MODE=split` – language model on the CPU (port 8086, `ace-server --device CPU`), sound generation on Metal (port 8085)
 - `MODE=single` – everything on one Metal server (port 8085)
 
 After an update of acestep.cpp (`ACESTEP_REV` in `scripts/common.sh`) the installer tests again.

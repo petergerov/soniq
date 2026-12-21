@@ -210,10 +210,10 @@ starte_server() {
     else
       echo "  Starting language model server (CPU)..."
       if command -v setsid >/dev/null 2>&1; then
-        setsid env GGML_BACKEND=CPU "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" \
+        setsid env GGML_BACKEND=CPU "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" $(cpu_device_arg "$ENGINE/build/ace-server") \
           "${SERVER_ARGS[@]}" > "$DATA/ace-lm.log" 2>&1 &
       else
-        GGML_BACKEND=CPU nohup "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" \
+        GGML_BACKEND=CPU nohup "$ENGINE/build/ace-server" --host 127.0.0.1 --port "$LM_PORT" $(cpu_device_arg "$ENGINE/build/ace-server") \
           "${SERVER_ARGS[@]}" > "$DATA/ace-lm.log" 2>&1 &
       fi
       disown 2>/dev/null || true
