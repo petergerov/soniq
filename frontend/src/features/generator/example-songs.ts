@@ -201,6 +201,192 @@ Concrete notebook, that's the story of me
     },
   },
   {
+    id: "beat_pop",
+    group: "artists",
+    title: "Marmalade Morning",
+    prompt: "a sunny Saturday morning on a busy little street in 60s Liverpool",
+    lyrics: `[intro]
+
+[verse]
+Marmalade morning, the kettle is singing
+Sunshine is pouring all over the street
+Somebody's whistling, the church bells are ringing
+And everyone's tapping their feet
+
+[chorus]
+Oh, won't you come along with me
+Down where the morning's free
+Hold my hand and you will see
+It's a marmalade morning for you and me
+
+[verse]
+Postman is waving, the paper boy's running
+Mrs. McKinley is hanging her sheets
+Everyone's smiling, the weekend is coming
+And love's in the air on the streets
+
+[chorus]
+Oh, won't you come along with me
+Down where the morning's free
+Hold my hand and you will see
+It's a marmalade morning for you and me
+
+[bridge]
+Ooh, and when the rain comes falling down
+We'll paint the sky above the town
+
+[chorus]
+Oh, won't you come along with me
+It's a marmalade morning for you and me
+
+[outro]`,
+    values: {
+      style: "60s british pop rock, merseybeat, jangly electric and acoustic guitars, melodic bass, tight drums with tambourine, piano, close two and three part vocal harmonies, catchy, warm vintage recording",
+      vocals: "song", vocal_language: "en", duration: 150, bpm: 126, keyscale: "G major", timesignature: "4",
+    },
+  },
+  {
+    id: "psych_prog",
+    group: "artists",
+    title: "Glass Horizon",
+    prompt: "drifting through a vast empty landscape at dusk, clocks ticking, thoughts about time and the machine of modern life",
+    lyrics: `[intro]
+
+[verse]
+Morning comes like a slow machine
+Grinding light through the window screen
+All the faces on the evening train
+Wearing masks they will wear again
+
+[chorus]
+And we drift toward the glass horizon
+Where the sky and the ocean meet
+Every clock is a quiet prison
+Every heartbeat a borrowed beat
+
+[guitar solo]
+
+[verse]
+Children laughing in a field of wire
+Old men dreaming of a distant fire
+Money talking in a hollow voice
+Tell me, friend, did we ever have a choice
+
+[chorus]
+And we drift toward the glass horizon
+Where the sky and the ocean meet
+Every clock is a quiet prison
+Every heartbeat a borrowed beat
+
+[instrumental]
+
+[outro]`,
+    values: {
+      style: "psychedelic progressive rock, 70s, spacious bluesy lead guitar with long sustain and delay, hammond organ, analog synth pads, deep slow bass, laid-back drums, ethereal female backing vocals, calm melancholic male vocals, atmospheric, long instrumental passages",
+      vocals: "song", vocal_language: "en", duration: 300, bpm: 64, keyscale: "D minor", timesignature: "4",
+    },
+  },
+  {
+    id: "heavy_blues_rock",
+    group: "artists",
+    title: "River of Iron",
+    prompt: "a thunderstorm over a mountain highway, a band of giants playing in a stone hall",
+    lyrics: `[intro]
+
+[verse]
+Woke up this morning with the thunder in my bones
+Rode a river of iron down a road of stones
+Mama, don't you wait up, don't you leave the light on
+By the time the sun comes up, baby, I'll be gone
+
+[chorus]
+Ooh, ride on, ride on
+River of iron, carry me home
+Ooh, ride on, ride on
+Gonna shake this mountain till the night is gone
+
+[guitar solo]
+
+[verse]
+Got a woman in the valley and a storm on my back
+Got a hundred miles of thunder on a midnight track
+Every mile I'm running, I can hear her call
+Every stone is singing, gonna make the mountain fall
+
+[chorus]
+Ooh, ride on, ride on
+River of iron, carry me home
+Ooh, ride on, ride on
+Gonna shake this mountain till the night is gone
+
+[bridge]
+Oh, oh, can you feel the ground shake
+Oh, oh, every wall is gonna break
+
+[chorus]
+Ooh, ride on, ride on
+River of iron, carry me home
+
+[outro]`,
+    values: {
+      style: "70s heavy blues rock, thunderous drums with big room sound, heavy riff based overdriven electric guitar, driving bass, wailing high-pitched male rock vocals, raw, bombastic, swagger, live energy",
+      vocals: "song", vocal_language: "en", duration: 210, bpm: 112, keyscale: "E minor", timesignature: "4",
+    },
+  },
+  {
+    id: "arena_rock",
+    group: "artists",
+    title: "Velvet Thunder",
+    prompt: "a sold-out stadium at night, a hundred thousand voices singing along under the lights",
+    lyrics: `[intro]
+
+[verse]
+Ladies and gentlemen, the curtain's rising high
+A boy from nowhere with a fire in his eye
+He'll sing for kings and he'll sing for the poor
+And when the night is over they'll be begging for more
+
+[pre-chorus]
+So light the candles, raise the crown
+
+[chorus]
+We are the velvet thunder
+We are the storm in your heart
+Shake the world and tear it under
+Every ending is a start
+
+[verse]
+Mother, don't you worry, I was born to be free
+There's a spotlight waiting and it's calling for me
+I'll paint the sky with a thousand stars
+And I'll play this piano till it breaks apart
+
+[pre-chorus]
+So light the candles, raise the crown
+
+[chorus]
+We are the velvet thunder
+We are the storm in your heart
+Shake the world and tear it under
+Every ending is a start
+
+[bridge]
+Gloria, gloria, the chorus sings
+Higher, higher, on golden wings
+
+[guitar solo]
+
+[chorus]
+We are the velvet thunder
+Every ending is a start
+
+[outro]`,
+    values: {
+      style: "theatrical 70s arena rock, layered multi-tracked operatic choir harmonies, piano driven, layered harmonized lead guitar with bright tone, stomping drums, powerful soaring male tenor vocals, dramatic, operatic middle section, anthemic",
+      vocals: "song", vocal_language: "en", duration: 240, bpm: 100, keyscale: "C minor", timesignature: "4",
+    },
+  },
+  {
     id: "tulsa_shuffle",
     group: "artists",
     title: "Slow River Road",
@@ -545,6 +731,47 @@ Carry me back to where I come from
     values: {
       style: "irish folk, fast reel, fiddle, tin whistle, bodhran, bouzouki, acoustic guitar, lively pub session, live, instrumental",
       vocals: "instrumental", vocal_language: "en", duration: 135, bpm: 116, keyscale: "D major", timesignature: "4",
+    },
+  },
+  {
+    id: "texas_blues",
+    group: "artists",
+    title: "Lone Star Shuffle",
+    prompt: "a packed roadhouse in Austin, Texas, the band burning through a shuffle at midnight",
+    lyrics: `[intro]
+
+[verse]
+Well, I got my old guitar and a tank full of gas
+Texas in the mirror and the night's going fast
+Gonna play till the sun comes creeping through the door
+Then we'll turn around and play a little more
+
+[chorus]
+Doing the lone star shuffle
+Doing the lone star shuffle, baby
+Shake it on down, shake it on down
+Doing the lone star shuffle all over town
+
+[guitar solo]
+
+[verse]
+Got a woman in Dallas and a friend in San Antone
+Both of them are asking why I never come home
+Tell them I'm a rolling man with a fever in my hand
+Long as there's a stage, I'll be playing with the band
+
+[chorus]
+Doing the lone star shuffle
+Doing the lone star shuffle, baby
+Shake it on down, shake it on down
+Doing the lone star shuffle all over town
+
+[guitar solo]
+
+[outro]`,
+    values: {
+      style: "texas blues rock, fiery stratocaster with heavy strings and aggressive attack, shuffle groove, swinging drums, walking bass, hammond organ, gritty soulful male vocals, virtuoso blues guitar solos, live roadhouse energy",
+      vocals: "song", vocal_language: "en", duration: 195, bpm: 120, keyscale: "E major", timesignature: "4",
     },
   },
   {
