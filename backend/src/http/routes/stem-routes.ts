@@ -5,6 +5,7 @@ import { StoredZip } from "../../infrastructure/zip-writer.ts";
 import { MAX_UPLOAD_BYTES } from "../../services/analysis-service.ts";
 import type { ExtractTracks } from "../../services/extract.ts";
 import type { GenerationService } from "../../services/generation-service.ts";
+import type { MidiService } from "../../services/midi-service.ts";
 import type { Revoice } from "../../services/revoice.ts";
 import type { JobRunner } from "../../services/generation-worker.ts";
 import type { StemService } from "../../services/stem-service.ts";
@@ -24,6 +25,8 @@ export interface StemRouteServices {
   /** Herunterladen in Apple-Formaten (macOS) */
   apple: AppleAudio;
   revoice: Revoice;
+  /** MIDI aus den Spuren (MuScriptor) */
+  midi: MidiService;
 }
 
 export function registerStemRoutes(router: Router, s: StemRouteServices): void {
@@ -43,6 +46,11 @@ export function registerStemRoutes(router: Router, s: StemRouteServices): void {
     .get("/api/songs/:id/stems.zip", async ({ params }) => {
       const { archiveName, entries } = await s.stems.zipEntries(params.id!);
       return new ZipResponse(await StoredZip.prepare(entries), `${archiveName}.zip`);
+    })
+    // Dauert beim ersten Mal (MuScriptor je Spur, etwa 15–40 s); danach liegen die Noten im Zwischenspeicher
+    .get("/api/songs/:id/midi", async ({ params }) => {
+      const midi = await s.midi.export(params.id!);
+      return new DownloadResponse(midi.data, midi.downloadName);
     })
     .get("/api/songs/:id/mix", async ({ params, url }) => {
       const format = exportFormat(url, s.apple);

@@ -23,6 +23,7 @@ const MIME_TYPES: Record<string, string> = {
   ".mp3": "audio/mpeg",
   ".m4a": "audio/mp4",
   ".aiff": "audio/aiff",
+  ".mid": "audio/midi",
 };
 
 export function mimeType(path: string): string {

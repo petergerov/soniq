@@ -87,6 +87,15 @@ band, use the song's ⋮ menu › **Re-sing with ACE-Step**: Demucs splits the s
 time with the band; the original voice stays in the mixer as version 1. The other way round, **New band with
 ACE-Step** keeps the voice (for example from YuE2) and has ACE-Step play new drums, bass, guitar and keyboard to it.
 
+**MIDI export (local Mac installation only):** `install.command` also builds the command line program of
+[audio.cpp](https://github.com/0xShug0/audio.cpp) with only [MuScriptor](https://github.com/muscriptor/muscriptor)
+(Kyutai and Mirelo, multi-instrument transcription) and downloads MuScriptor Medium (1.2 GB, checked by SHA-256). A song
+with tracks then has ⋮ › Download › **MIDI (from the tracks)**: MuScriptor writes each audible track of the mixer into
+notes, looking only for the instruments that belong to it, and SONIQ puts them into one MIDI file with a track per
+instrument (named after the mixer track, General MIDI programs, drums on channel 10) in the song's tempo and time
+signature. The first export takes about 15–40 s per track (Metal), later ones come from a cache. Its license is
+CC BY-NC 4.0 (no commercial use), so the app and the packages do not include it. Details: [docs/midi.md](docs/midi.md).
+
 ## Usage
 
 - **start** starts the model server and the app and opens http://localhost:8765

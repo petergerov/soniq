@@ -31,6 +31,8 @@ export class LibraryStore {
   demucsMp3 = false;
   /** macOS: Herunterladen als ALAC, AAC, AIFF */
   appleAudio = false;
+  /** MIDI-Export eingerichtet (MuScriptor) */
+  midiAvailable = false;
   /** Synth-Backend: CPU oder GPU (Stem Separation) */
   synthCompute: SynthCompute = { mode: "unknown", device: "", kind: "" };
   currentFolder: FolderView = storage.get("folder") ?? "";

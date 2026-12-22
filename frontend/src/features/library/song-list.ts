@@ -2,6 +2,7 @@
 import { extractPreset, type DemucsModel, type ExtractCount, type ExtractRequest, type Separator, type Song, type Stem, type StemTrack } from "../../../../shared/api.ts";
 import { confirmDialog, errorDialog } from "../../core/dialogs.ts";
 import { byId, closest, labelIconButtons, PressGuard, setHtml } from "../../core/dom.ts";
+import { formatDuration } from "../../core/format.ts";
 import type { Translate } from "../../i18n/i18n.ts";
 import type { LibraryStore } from "./library-store.ts";
 import { MoveMenu } from "./move-menu.ts";
@@ -38,6 +39,8 @@ export interface SongListDeps {
   revoice: (songId: string) => Promise<Stem[]>;
   /** Neue Band mit ACE-Step (Demucs trennt vorher in 6 Spuren) */
   reband: (songId: string) => Promise<Stem[]>;
+  /** MIDI aus den Spuren schreiben lassen (MuScriptor) */
+  midi: (songId: string) => Promise<{ blob: Blob; name: string }>;
 }
 
 const DEFAULT_EXTRACT_COUNT: ExtractCount = 4;
@@ -63,6 +66,10 @@ export class SongList {
   private menuOpenId: string | null = null;
   /** Untermenü Download im offenen ⋮-Menü aufgeklappt */
   private downloadOpen = false;
+  /** Songs, deren MIDI gerade geschrieben wird: Beginn (ms) */
+  private readonly midiBusy = new Map<string, number>();
+  /** Takt der Zeitanzeige, solange ein MIDI geschrieben wird */
+  private midiTimer: number | undefined;
 
   constructor(deps: SongListDeps) {
     this.deps = deps;
@@ -104,6 +111,8 @@ export class SongList {
       synthCompute: store.synthCompute,
       menuOpen: s.id === this.menuOpenId,
       downloadOpen: s.id === this.menuOpenId && this.downloadOpen,
+      midiAvailable: store.midiAvailable,
+      midiStatus: this.midiBusy.has(s.id) ? t("midi_busy", formatDuration((Date.now() - this.midiBusy.get(s.id)!) / 1000)) : null,
     })).join("");
     if (setHtml(this.root, html)) labelIconButtons(this.root);
     this.root.classList.toggle("crossing", !!this.crossFrom);
@@ -192,6 +201,8 @@ export class SongList {
         return this.deps.cover(song);
       case "download":
         return; // <a href> lädt selbst; Menü ist schon zu
+      case "midi":
+        return this.exportMidi(song);
       case "fav": return store.toggleFavorite(song);
       case "hide": return store.toggleHidden(song);
       case "retry": return store.retry(song.id);
@@ -201,6 +212,30 @@ export class SongList {
         if (!active && !(await confirmDialog({ title: t("del_q"), confirmLabel: t("del"), cancelLabel: t("cancel"), danger: true }))) return;
         return store.remove(song.id);
       }
+    }
+  }
+
+  /** MIDI schreiben lassen und herunterladen; die Zeile zeigt solange die Zeit. Fehler zeigt handleAction. */
+  private async exportMidi(song: Song): Promise<void> {
+    if (this.midiBusy.has(song.id)) return;
+    this.midiBusy.set(song.id, Date.now());
+    this.midiTimer ??= window.setInterval(() => this.refresh(), 1000);
+    this.refresh();
+    try {
+      const { blob, name } = await this.deps.midi(song.id);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = name;
+      a.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } finally {
+      this.midiBusy.delete(song.id);
+      if (!this.midiBusy.size) {
+        window.clearInterval(this.midiTimer);
+        this.midiTimer = undefined;
+      }
+      this.refresh();
     }
   }
 

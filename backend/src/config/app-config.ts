@@ -34,6 +34,9 @@ export interface AppConfig {
   /** Dritte Engine LeVo 2 (nur über den Installer): Ordner mit levo-cli und levo-render, Ordner ihrer Modelle */
   levoBinDir: string;
   levoModelsDir: string;
+  /** MIDI-Export (nur über den Installer): audiocpp_cli von audio.cpp mit MuScriptor, Ordner seines Modells */
+  muscriptorBin: string;
+  muscriptorModelsDir: string;
   /** mp3-codec von acestep.cpp (neben ace-server): wandelt die WAVs von LeVo 2 ins gewählte Ausgabeformat */
   codecBin: string;
   platform: NodeJS.Platform;
@@ -99,6 +102,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     yueModelsDir: join(modelsDir, "yue2"),
     levoBinDir: env.MG_LEVO_DIR ? resolve(env.MG_LEVO_DIR) : join(root, "engine", "levo2.cpp", "build", "bin"),
     levoModelsDir: join(modelsDir, "levo2"),
+    muscriptorBin: env.MG_AUDIOCPP_BIN ? resolve(env.MG_AUDIOCPP_BIN) : join(root, "engine", "audio.cpp", "build", "muscriptor", "bin", "audiocpp_cli"),
+    muscriptorModelsDir: join(modelsDir, "muscriptor"),
     codecBin: join(dirname(env.MG_ENGINE_BIN ? resolve(env.MG_ENGINE_BIN) : join(root, "engine", "acestep.cpp", "build", "ace-server")), "mp3-codec"),
     platform: process.platform,
     packaged: env.MG_PACKAGED === "1",

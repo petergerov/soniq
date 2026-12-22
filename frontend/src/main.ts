@@ -66,6 +66,7 @@ void api.settings().then((s) => {
   store.demucs = s.demucs;
   store.demucsMp3 = s.demucs_mp3;
   store.appleAudio = s.apple_audio;
+  store.midiAvailable = s.midi_available ?? false;
   replace.setAvailable(s.stems_available);
 }, () => {});
 
@@ -105,6 +106,7 @@ songList = new SongList({
   openMixer: (song) => router.go("mixer", song.id),
   revoice: (songId) => api.revoice(songId),
   reband: (songId) => api.reband(songId),
+  midi: (songId) => api.songMidi(songId),
   repaint: (song) => repaint.open(song),
   cover: (song) => { form.coverOf(song); router.go("generate"); },
 });
@@ -168,6 +170,7 @@ function refreshStemsAvailable(): void {
     store.demucs = s.demucs;
     store.demucsMp3 = s.demucs_mp3;
     store.appleAudio = s.apple_audio;
+    store.midiAvailable = s.midi_available ?? false;
     replace.setAvailable(s.stems_available);
     form.setStemsAvailable(s.stems_available);
     form.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false);

@@ -128,6 +128,15 @@ export class ApiClient {
     return this.send("POST", "/api/analyze", body);
   }
 
+  /** MIDI aus den Spuren eines Songs (MuScriptor; beim ersten Mal dauert es je Spur 15–40 s) */
+  async songMidi(id: string): Promise<{ blob: Blob; name: string }> {
+    const r = await fetch(`/api/songs/${encodeURIComponent(id)}/midi`, { headers: { "X-Lang": this.lang() } });
+    if (!r.ok) throw await this.error(r);
+    const disposition = r.headers.get("content-disposition") ?? "";
+    const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+    return { blob: await r.blob(), name: encoded ? decodeURIComponent(encoded) : "song.mid" };
+  }
+
   /** Antwortet der Server? (ohne Fehlermeldung, z. B. während eines Neustarts) */
   async isReachable(): Promise<boolean> {
     try {

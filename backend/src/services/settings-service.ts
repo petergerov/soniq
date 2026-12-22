@@ -33,6 +33,8 @@ export interface SettingsServiceDeps {
   yue2: Yue2Install;
   /** Dritte Engine LeVo 2 (nur über den Installer) */
   levo2: Levo2Install;
+  /** MIDI-Export mit MuScriptor (nur über den Installer) */
+  midiAvailable: () => boolean;
 }
 
 const POSITIVE_NUMBERS = ["timeout_minutes", "poll_interval"] as const;
@@ -64,6 +66,7 @@ export class SettingsService {
       yue2_cover: this.deps.yue2.coverAvailable(),
       yue2_supported: this.deps.yue2.supported(),
       levo2_available: this.deps.levo2.available(),
+      midi_available: this.deps.midiAvailable(),
     };
   }
 

@@ -440,6 +440,8 @@ export interface SettingsView extends Settings {
   yue2_supported: boolean;
   /** LeVo 2 ist eingerichtet (levo-cli, levo-render und Modelle, nur über den Installer): die Engine ist wählbar */
   levo2_available: boolean;
+  /** MIDI-Export eingerichtet (MuScriptor über den Installer): ⋮ › Download › MIDI bei Songs mit Spuren */
+  midi_available?: boolean;
 }
 
 export interface AnalyzeResult {

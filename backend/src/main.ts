@@ -20,6 +20,7 @@ import { Yue2Engine } from "./infrastructure/yue2-engine.ts";
 import { Yue2Install } from "./infrastructure/yue2-install.ts";
 import { Levo2Engine } from "./infrastructure/levo2-engine.ts";
 import { Levo2Install } from "./infrastructure/levo2-install.ts";
+import { Muscriptor } from "./infrastructure/muscriptor.ts";
 import { AppleAudio } from "./infrastructure/apple-audio.ts";
 import { AudioDecoder } from "./infrastructure/audio-decoder.ts";
 import { DemucsSeparator } from "./infrastructure/demucs-separator.ts";
@@ -45,6 +46,7 @@ import { ExtractTracks } from "./services/extract.ts";
 import { ReplaceAccompany } from "./services/replace-accompany.ts";
 import { TrackByTrack } from "./services/track-by-track.ts";
 import { StemService } from "./services/stem-service.ts";
+import { MidiService } from "./services/midi-service.ts";
 import { StemVersions } from "./services/stem-versions.ts";
 import { GenerationService } from "./services/generation-service.ts";
 import { GenerationWorker } from "./services/generation-worker.ts";
@@ -104,6 +106,9 @@ async function main(): Promise<void> {
   // Services
   const stems = new StemRepository(db);
   const stemService = new StemService({ stems, songs, storage });
+  // MIDI-Export: MuScriptor (audio.cpp) je Spur, nur über install.command
+  const muscriptor = new Muscriptor(config.muscriptorBin, config.muscriptorModelsDir, catalog.muscriptor.files, join(config.dataDir, "tmp"), config.platform);
+  const midi = new MidiService({ songs, stems, storage, muscriptor, cacheDir: join(config.dataDir, "midi-cache") });
   const stemsAvailable = () => Object.values(STEM_MODELS).some(modelInstalled);
   const trackByTrack = new TrackByTrack({ stems, songs, storage, removeStems: (id) => stemService.removeForSong(id) });
   const demucs = new DemucsSeparator({
@@ -135,6 +140,7 @@ async function main(): Promise<void> {
     settings, songs, storage, modelsDir: config.modelsDir, packaged: config.packaged,
     demucsAvailable: () => demucs.availability(), demucsSupported: () => demucs.supported(), demucsCoreml: () => demucs.coremlAvailability(),
     demucsCoremlSupported: () => demucs.coremlSupported(), demucsMp3: () => decoder.canDecode("song.mp3"), appleAudio: () => apple.available(), yue2, levo2,
+    midiAvailable: () => midi.available(),
   });
   const analysis = new AnalysisService(settings, engineFactory);
   const system = new SystemService({
@@ -161,7 +167,7 @@ async function main(): Promise<void> {
   registerFolderRoutes(router, folderService, library);
   registerPresetRoutes(router, presets);
   registerSetupRoutes(router, setup);
-  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple, revoice });
+  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple, revoice, midi });
   registerSystemRoutes(router, { settings: settingsService, analysis, system, updates });
   const server = new HttpServer(router, new StaticFiles(config.frontendDir), log);
 

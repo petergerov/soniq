@@ -77,6 +77,14 @@ LEVO2_HF="https://huggingface.co/ckadirt/LeVo2-GGUF/resolve/9d7b5746fdc74fdc80f8
 LEVO2_FILES="LeVo2-v2-large-Q8_0.gguf:5311:0b17c5d662d99de8e9de0607e1bc779c30e87389b922683217a128678fa7656f
 LeVo2-v2-flow-Q8_0.gguf:836:9e27b8d060edd8b57b8c3033b14260de5cfa08cde8e3c58532a3ce439bfced3a
 LeVo2-v2-vae-F16.gguf:169:23e5b11558ae332fbe216d9a06775884469fcbf32236c26ab52defa18c5c8398"
+# MIDI-Export: MuScriptor (Kyutai und Mirelo, schreibt Noten mehrerer Instrumente aus Audio) im Kommandozeilen-Programm
+# von audio.cpp (ggml, feste Revision, nur MuScriptor gebaut). Gewichte CC BY-NC 4.0, keine kommerzielle Nutzung: darum
+# wie LeVo 2 nur in der lokalen Installation. Modell (Medium, F32) im Modellordner unter muscriptor/.
+AUDIOCPP_REPO="https://github.com/0xShug0/audio.cpp"
+AUDIOCPP_REV="893a499202095857501d0e76e9a93eab956a33fb"
+AUDIOCPP_DIR="$ROOT/engine/audio.cpp"
+MUSCRIPTOR_HF="https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/3992b70f14da9eea86d85097c0105619177096c2/MuScriptor-Small-GGUF"
+MUSCRIPTOR_FILES="muscriptor-medium-f32.gguf:1228:24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
 SERVER_ENTRY="$ROOT/backend/src/main.ts"
 NODE_FLAGS="--disable-warning=ExperimentalWarning"
 
@@ -382,20 +390,54 @@ levo2_models_present() {
 
 # LeVo-2-Modelle nach $MODELS/levo2 laden und per SHA-256 prüfen (vorhandene bleiben). Rückgabe 1 bei Fehler.
 levo2_models() {
-  local e f sha
-  mkdir -p "$LEVO2_MODELS"
-  for e in $LEVO2_FILES; do
+  fetch_models "$LEVO2_MODELS" "$LEVO2_HF" "$LEVO2_FILES"
+}
+
+# Dateien einer Liste "name:MB:SHA-256" von BASIS nach ORDNER laden und prüfen (vorhandene bleiben). Rückgabe 1 bei Fehler.
+fetch_models() {
+  local dir="$1" base="$2" e f sha
+  mkdir -p "$dir"
+  for e in $3; do
     IFS=: read -r f _ sha <<< "$e"
-    if [ -f "$LEVO2_MODELS/$f" ]; then echo "  ✓ $f"; continue; fi
+    if [ -f "$dir/$f" ]; then echo "  ✓ $f"; continue; fi
     echo "  ↓ $f"
-    curl -L --fail -C - --progress-bar -o "$LEVO2_MODELS/$f.part" "$LEVO2_HF/$f" || return 1
-    if [ "$(sha256_of "$LEVO2_MODELS/$f.part")" != "$sha" ]; then
-      rm -f "$LEVO2_MODELS/$f.part"
+    curl -L --fail -C - --progress-bar -o "$dir/$f.part" "$base/$f" || return 1
+    if [ "$(sha256_of "$dir/$f.part")" != "$sha" ]; then
+      rm -f "$dir/$f.part"
       echo "  Checksum of $f does not match, file deleted."
       return 1
     fi
-    mv "$LEVO2_MODELS/$f.part" "$LEVO2_MODELS/$f"
+    mv "$dir/$f.part" "$dir/$f"
   done
+}
+
+# --- MIDI-Export: MuScriptor in audio.cpp ------------------------------------------
+MUSCRIPTOR_MODELS="$MODELS/muscriptor"
+AUDIOCPP_BUILD="$AUDIOCPP_DIR/build/muscriptor"
+
+# audiocpp_cli nur mit MuScriptor nach $AUDIOCPP_BUILD/bin bauen (Metal auf dem Mac, Shader eingebettet; ohne OpenMP,
+# das Apple-clang nicht mitbringt), sofern dort nicht schon AUDIOCPP_REV liegt. [cmake-Optionen] Ausgabe nach stdout.
+muscriptor_build() {
+  local B="$AUDIOCPP_BUILD"
+  if [ -x "$B/bin/audiocpp_cli" ] && [ "$(cat "$B/.soniq-stamp" 2>/dev/null)" = "$AUDIOCPP_REV" ]; then
+    return 0
+  fi
+  if [ ! -d "$AUDIOCPP_DIR/.git" ]; then
+    mkdir -p "$(dirname "$AUDIOCPP_DIR")" && git clone --quiet "$AUDIOCPP_REPO" "$AUDIOCPP_DIR" || return 1
+  fi
+  ( cd "$AUDIOCPP_DIR" \
+    && { git cat-file -e "$AUDIOCPP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
+    && git checkout --quiet "$AUDIOCPP_REV" ) || return 1
+  rm -rf "$B"
+  cmake -S "$AUDIOCPP_DIR" -B "$B" -DCMAKE_BUILD_TYPE=Release -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=muscriptor \
+      -DENGINE_ENABLE_OPENMP=OFF "$@" \
+    && cmake --build "$B" --config Release --target audiocpp_cli -j "$(getconf _NPROCESSORS_ONLN)" \
+    && echo "$AUDIOCPP_REV" > "$B/.soniq-stamp"
+}
+
+# MuScriptor-Modell nach $MODELS/muscriptor laden und prüfen. Rückgabe 1 bei Fehler.
+muscriptor_models() {
+  fetch_models "$MUSCRIPTOR_MODELS" "$MUSCRIPTOR_HF" "$MUSCRIPTOR_FILES"
 }
 
 # SHA-256 einer Datei (macOS: shasum, Linux: sha256sum)

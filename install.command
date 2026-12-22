@@ -13,6 +13,7 @@
 #
 # Immer dabei: die dritte Engine LeVo 2 (LeVo2.cpp, 6,3 GB, im Formular unter „Engine“). Ihre Lizenz erlaubt nur
 # Forschung und private Nutzung, darum gibt es sie nur in dieser lokalen Installation, nicht in Mac-App oder Paket.
+# Ebenso der MIDI-Export mit MuScriptor (audio.cpp, Modell 1,2 GB, Lizenz CC BY-NC 4.0): ⋮ › Download › MIDI.
 source "$(dirname "$0")/scripts/common.sh"
 cd "$ROOT" || exit 1
 
@@ -125,6 +126,7 @@ if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
 fi
 [ "$YUE2" = 1 ] && echo "  → plus YuE2"
 echo "  → plus LeVo 2 (third engine; its license allows research and private use only, no commercial use)"
+echo "  → plus MuScriptor for MIDI export (1.2 GB; license CC BY-NC 4.0, no commercial use)"
 
 # Benötigte Dateien (Name:MB:SHA-256 aus common.sh): die drei festen, das gewählte Sprachmodell, auf Wunsch XL und Spuren-Modell
 FILES=$(echo "$MODEL_FILES" | grep -v 'acestep-5Hz-lm-\|xl-sft\|v15-base\|xl-base' ; echo "$MODEL_FILES" | grep "^$LM_FILE:")
@@ -153,6 +155,10 @@ fi
 for e in $LEVO2_FILES; do
   IFS=: read -r f mb _ <<< "$e"
   [ -f "$LEVO2_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
+done
+for e in $MUSCRIPTOR_FILES; do
+  IFS=: read -r f mb _ <<< "$e"
+  [ -f "$MUSCRIPTOR_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
 done
 NEED_GB=$(( (NEED_MB + 1023) / 1024 + 3 ))   # + Build, Node.js und etwas Platz für Songs
 echo "  Download: $(( (NEED_MB + 1023) / 1024 )) GB · about $NEED_GB GB free space needed in total"
@@ -229,6 +235,12 @@ echo "  building if needed (takes a few minutes) …"
 levo2_build > "$DATA/levo2-build.log" 2>&1 || abbruch "Building LeVo2.cpp failed, details in data/levo2-build.log"
 echo "  done"
 
+# --- 4e. MIDI-Export: MuScriptor in audio.cpp --------------------------------------
+schritt "MIDI export MuScriptor audio.cpp (${AUDIOCPP_REV:0:7})"
+echo "  building if needed (takes a few minutes) …"
+muscriptor_build > "$DATA/muscriptor-build.log" 2>&1 || abbruch "Building audio.cpp failed, details in data/muscriptor-build.log"
+echo "  done"
+
 # --- 5. Modelle -----------------------------------------------------------------
 schritt "Downloading models"
 mkdir -p "$MODELS"
@@ -256,6 +268,8 @@ if [ "$YUE2" = 1 ]; then
 fi
 echo "  LeVo 2 (third engine):"
 levo2_models || abbruch "Downloading the LeVo 2 models failed. Running install again resumes the download."
+echo "  MuScriptor (MIDI export):"
+muscriptor_models || abbruch "Downloading the MuScriptor model failed. Running install again resumes the download."
 # Der Modellserver liest die Modellliste nur beim Start: nach neuen Modellen laufende Server beenden, ON startet sie neu.
 if [ "$NEW_MODELS" = 1 ]; then
   for p in "$SYNTH_PORT" "$LM_PORT"; do laeuft "$p" && kill $(lsof -i :"$p" -sTCP:LISTEN -t) 2>/dev/null; done
