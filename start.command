@@ -65,7 +65,8 @@ if laeuft "$SYNTH_PORT"; then
   echo "Synthesis server is already running (port $SYNTH_PORT)."
 else
   echo "Starting synthesis server (Metal)..."
-  SYNTH_ARGS=(--host 127.0.0.1 --port "$SYNTH_PORT" --models "$MODELS" --max-batch 1)
+  mkdir -p "$MODELS/adapters"   # LoRAs
+  SYNTH_ARGS=(--host 127.0.0.1 --port "$SYNTH_PORT" --models "$MODELS" --adapters "$MODELS/adapters" --max-batch 1)
   KEEP="${KEEP_LOADED}"
   [ -z "$KEEP" ] && KEEP=1   # Apple Silicon: Modelle zwischen Stem-Requests im Speicher halten
   { [ "$KEEP" = "1" ] || [ "$KEEP" = "true" ]; } && SYNTH_ARGS+=(--keep-loaded)

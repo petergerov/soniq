@@ -3,7 +3,7 @@
 // Modus "split": zusätzlich ein Sprachmodell-Server auf der CPU (für Grafikchips, auf denen es falsch rechnet).
 // Liegen yue-server und die YuE2-Modelle bereit, startet daneben die zweite Engine (ein Fehler dort stoppt ACE nicht).
 import { spawn, type ChildProcess } from "node:child_process";
-import { openSync, readFileSync } from "node:fs";
+import { mkdirSync, openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { EngineConf, EngineMode } from "./engine-conf.ts";
@@ -12,6 +12,8 @@ import type { Yue2Install } from "./yue2-install.ts";
 export interface EngineSupervisorDeps {
   bin: string;
   modelsDir: string;
+  /** LoRAs; der Server liest den Ordner nur beim Start */
+  adaptersDir: string;
   dataDir: string;
   synthPort: number;
   lmPort: number;
@@ -108,6 +110,8 @@ export class EngineSupervisor {
   private aceArgs(port: number, extraArgs: string[], synth: boolean): string[] {
     const args = ["--host", "127.0.0.1", "--port", String(port), "--models", this.deps.modelsDir, "--max-batch", "1", ...extraArgs];
     if (synth) {
+      mkdirSync(this.deps.adaptersDir, { recursive: true });
+      args.push("--adapters", this.deps.adaptersDir);
       const conf = this.deps.engineConf.get();
       if (conf.keepLoaded ?? process.platform === "darwin") args.push("--keep-loaded");
       if (conf.vaeChunk) args.push("--vae-chunk", conf.vaeChunk);

@@ -87,6 +87,10 @@ band, use the song's ⋮ menu › **Re-sing with ACE-Step**: Demucs splits the s
 time with the band; the original voice stays in the mixer as version 1. The other way round, **New band with
 ACE-Step** keeps the voice (for example from YuE2) and has ACE-Step play new drums, bass, guitar and keyboard to it.
 
+**LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Five can be downloaded
+there (guitar, drums, piano, 90s trance, ambient; Apache 2.0 or MIT, about 330 MB each, they need the XL sound model),
+your own `.safetensors` files go into `models/adapters`. Details: [docs/lora.md](docs/lora.md).
+
 **MIDI export (local Mac installation only):** `install.command` also builds the command line program of
 [audio.cpp](https://github.com/0xShug0/audio.cpp) with only [MuScriptor](https://github.com/muscriptor/muscriptor)
 (Kyutai and Mirelo, multi-instrument transcription) and downloads MuScriptor Medium (1.2 GB, checked by SHA-256). A song

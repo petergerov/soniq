@@ -175,6 +175,17 @@
       <input type="checkbox" name="instrumental" checked hidden>
       <input type="checkbox" name="keep_caption" checked hidden>
 
+      <div id="loraBox" class="field lora"><span class="lbl" title="Kleines Zusatzmodell, das das Klangmodell auf ein Instrument oder einen Stil lenkt. Eigene .safetensors-Dateien (LoRA, LoKr) kommen in den Ordner models/adapters. Eine LoRA je Song." data-i18n-title="lora_tip">LoRA</span>
+        <select id="loraSelect" aria-label="LoRA"></select>
+        <div id="loraStrength" class="lora-strength" hidden><span class="lbl" title="1 = wie trainiert, 0 = ohne Wirkung, höher = stärker, zu hoch klingt verzerrt. Negativ kehrt die Wirkung um." data-i18n-title="lora_strength_tip" data-i18n="lora_strength">Stärke</span>
+          <div class="slider" data-fmt="dec1">
+            <div class="fill"></div><div class="knob"><span></span></div>
+            <input type="range" min="-2" max="2" step="0.1" value="1" aria-label="Stärke" data-i18n-aria="lora_strength">
+          </div>
+        </div>
+        <div class="lora-info small"><span id="loraInfo" role="status"></span><a id="loraLink" target="_blank" rel="noopener" hidden></a><button type="button" id="loraLoad" class="sek" hidden></button></div>
+      </div>
+
       <div id="lengthBox" class="field"><span class="lbl" title="Länge des Songs, 10 Sekunden bis 5 Minuten. Längere Songs rechnen entsprechend länger." data-i18n-title="length_lbl_tip" data-i18n="length">Länge</span>
         <div class="slider" data-fmt="dur">
           <div class="fill"></div><div class="knob"><span></span></div>

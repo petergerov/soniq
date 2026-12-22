@@ -69,6 +69,10 @@ if (Port-Laeuft $SYNTH_PORT) {
     Write-Host "Synthesis server is already running (port $SYNTH_PORT)."
 } else {
     Write-Host "Starting synthesis server (graphics card)..."
+    # LoRAs; ältere fertige Binaries kennen die Option womöglich nicht
+    $ADAPTERS = Join-Path $MODELS "adapters"
+    New-Item -ItemType Directory -Force -Path $ADAPTERS | Out-Null
+    if ((& $ACE --help 2>&1 | Out-String) -match "--adapters") { $SYNTH_ARGS += @("--adapters", "`"$ADAPTERS`"") }
     Start-Hintergrund $ACE (@("--host", "127.0.0.1", "--port", $SYNTH_PORT) + $SYNTH_ARGS) (Join-Path $DATA "ace-server.log") | Out-Null
 }
 

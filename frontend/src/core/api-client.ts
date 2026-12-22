@@ -1,5 +1,5 @@
 // Typisierter Zugriff auf die HTTP-API des Backends. Einzige Stelle, die fetch() für /api benutzt.
-import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, NewVersionRequest, Preset, PresetValues, QueueInfo, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
+import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, NewVersionRequest, Preset, PresetValues, QueueInfo, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
 
 export class ApiError extends Error {
   override name = "ApiError";
@@ -83,6 +83,9 @@ export class ApiClient {
   presets(): Promise<Preset[]> { return this.send("GET", "/api/presets"); }
   savePreset(name: string, values: PresetValues): Promise<Preset[]> { return this.send("PUT", `/api/presets/${encodeURIComponent(name)}`, values); }
   deletePreset(name: string): Promise<Preset[]> { return this.send("DELETE", `/api/presets/${encodeURIComponent(name)}`); }
+
+  loras(): Promise<LoraList> { return this.send("GET", "/api/loras"); }
+  downloadLora(id: string): Promise<LoraList> { return this.send("POST", `/api/loras/${encodeURIComponent(id)}/download`); }
 
   setup(): Promise<SetupStatus> { return this.send("GET", "/api/setup"); }
   startSetup(request: SetupRequest): Promise<SetupStatus> { return this.send("POST", "/api/setup", request); }

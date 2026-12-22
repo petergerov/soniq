@@ -1,5 +1,5 @@
 // Abstraktion des Modellservers. Die Services kennen nur diese Schnittstelle, nicht acestep.cpp selbst.
-import type { HealthInfo, Settings, SongResultMeta, StemModel, StemTrack } from "../../../shared/api.ts";
+import type { DitModel, HealthInfo, Settings, SongResultMeta, StemModel, StemTrack } from "../../../shared/api.ts";
 
 /** Fehler des Modellservers, der so im UI angezeigt werden darf. */
 export class EngineError extends Error {
@@ -112,6 +112,9 @@ export interface MusicEngine {
 
 /** Baut die Engine mit den jeweils aktuellen Einstellungen. */
 export type MusicEngineFactory = (settings: Settings) => MusicEngine;
+
+/** Klangmodell und Triggerwort einer LoRA (fehlt sie oder ist etwas unbekannt: undefined) */
+export type LoraLookup = (id: string) => { model?: DitModel | undefined; trigger?: string } | undefined;
 
 /** Klangmodelle (DiT): SFT mit 50 Schritten. Standard mit 2 Mrd. Parametern, optional XL mit 4 Mrd. */
 export const DIT_MODELS = { standard: "acestep-v15-sft-Q8_0.gguf", xl: "acestep-v15-xl-sft-Q8_0.gguf" } as const;

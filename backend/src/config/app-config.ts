@@ -10,6 +10,8 @@ export interface AppConfig {
   dataDir: string;
   defaultSongsDir: string;
   modelsDir: string;
+  /** LoRAs für das Klangmodell (ace-server --adapters) */
+  adaptersDir: string;
   dbPath: string;
   /** Gebaute Oberfläche (frontend/dist) */
   frontendDir: string;
@@ -87,6 +89,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     dataDir,
     defaultSongsDir: join(dataDir, "songs"),
     modelsDir,
+    adaptersDir: join(modelsDir, "adapters"),
     dbPath: join(dataDir, "music.db"),
     frontendDir: join(root, "frontend", "dist"),
     entryFile: join(root, "backend", "src", "main.ts"),

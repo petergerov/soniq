@@ -1,5 +1,5 @@
 // Neue Songs in Auftrag geben, wiederholen, abbrechen oder löschen.
-import { MIN_REPAINT_SECONDS, type CoverSettings, type MusicEngineId, type Sampling, type GenerateResponse, type GenerationMode, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
+import { MIN_REPAINT_SECONDS, type CoverSettings, type LoraChoice, type MusicEngineId, type Sampling, type GenerateResponse, type GenerationMode, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
 import { AppError } from "../domain/errors.ts";
 import { newId, randomSeed } from "../domain/ids.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
@@ -9,6 +9,7 @@ import type { SongRepository } from "../infrastructure/song-repository.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
 import { MAX_UPLOAD_BYTES } from "./analysis-service.ts";
 import type { JobRunner } from "./generation-worker.ts";
+import type { LoraService } from "./lora-service.ts";
 import type { SourceAudio } from "./source-audio.ts";
 
 /** Geprüfte Anfrage (siehe http/validation.ts). */
@@ -36,6 +37,7 @@ export interface GenerateCommand {
   tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
   cover: CoverSettings | null;     // bei "cover"
   sampling: Sampling;              // nur von der Vorgabe abweichende Werte
+  lora: LoraChoice;                // leer = ohne; Spur für Spur und andere Engines nutzen keine
 }
 
 /** Geprüfte Anfrage für Ersetzen / Begleiten (Upload + JSON). */
@@ -82,6 +84,7 @@ export interface GenerationServiceDeps {
   /** Dritte Engine LeVo 2 eingerichtet (Programme und Modelle)? */
   levo2Available: () => boolean;
   sources: SourceAudio;
+  loras: Pick<LoraService, "check" | "installed">;
 }
 
 export function buildCaption(style: string, prompt: string, fallback: string): string {
@@ -107,6 +110,9 @@ export class GenerationService {
       if (!tracks.length) throw new AppError("invalid", "no_tracks");
       if (!this.deps.stemsAvailable()) throw new AppError("bad_request", "stems_model_missing");
     }
+    // Spuren rechnet das Base-Modell, dafür sind diese LoRAs nicht gemacht
+    const lora = tracks.length ? {} : cmd.lora;
+    if (lora.adapter) await this.deps.loras.check(lora.adapter);
     // Cover: Länge von der Vorlage, Tempo/Tonart/Takt auf Auto von ihr (bei einem Song der Bibliothek)
     const cover = cmd.mode === "cover" && cmd.cover ? await this.deps.sources.check(cmd.cover.source) : null;
     const m = cover?.meta ?? {};
@@ -124,6 +130,7 @@ export class GenerationService {
       lm_temperature: cmd.lmTemperature,
       use_cot_caption: !cmd.keepCaption,
       ...cmd.sampling,
+      ...lora,
       ...(tracks.length ? { mode: "tracks" as const, tracks } : {}),
       ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };
@@ -206,7 +213,7 @@ export class GenerationService {
    * Abschnitt eines fertigen Songs neu erzeugen: neue Versionen in seiner Gruppe (A/B-Vergleich an derselben Stelle).
    * Die Vorlage bleibt der Song selbst (params.repaint.song_id), der Worker liest seine Datei erst beim Rechnen.
    */
-  enqueueRepaint(songId: string, cmd: RepaintCommand): GenerateResponse {
+  async enqueueRepaint(songId: string, cmd: RepaintCommand): Promise<GenerateResponse> {
     const song = this.deps.songs.find(songId);
     if (!song) throw new AppError("not_found");
     if (song.status !== "done" || !song.file) throw new AppError("bad_request", "repaint_done_only");
@@ -218,12 +225,16 @@ export class GenerationService {
     const caption = cmd.caption?.trim() || meta.caption || song.caption;
     // Lyrics des ganzen Songs, damit der Gesang im Abschnitt an der richtigen Stelle des Texts weitermacht
     const lyrics = cmd.lyrics?.trim() || meta.lyrics || song.lyrics || INSTRUMENTAL;
+    // Mit der LoRA des Songs, damit der Abschnitt zum Rest passt; gibt es sie nicht mehr, ohne
+    const adapter = p.mode !== "tracks" && p.adapter && this.deps.loras.installed(p.adapter) ? p.adapter : "";
+    if (adapter) await this.deps.loras.check(adapter);
     const base: Omit<SongParams, "seed"> = {
       ...(p.prompt !== undefined ? { prompt: p.prompt } : {}),
       ...(p.style !== undefined ? { style: p.style } : {}),
       caption, lyrics, duration,
       bpm: meta.bpm ?? p.bpm, keyscale: meta.keyscale ?? p.keyscale, timesignature: meta.timesignature ?? p.timesignature,
       vocal_language: meta.vocal_language ?? p.vocal_language, inference_steps: p.inference_steps || 0,
+      ...(adapter ? { adapter, adapter_scale: p.adapter_scale ?? 1 } : {}),
       mode: "repaint", repaint: { song_id: song.id, start: cmd.start, end },
     };
     const ids: string[] = [];

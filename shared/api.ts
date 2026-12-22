@@ -25,6 +25,46 @@ export interface Sampling {
 
 export const SAMPLING_DEFAULTS: Required<Sampling> = { lm_cfg_scale: 2.0, lm_top_p: 0.9, lm_top_k: 0, lm_negative_prompt: "", solver: "euler" };
 
+/** LoRA für das Klangmodell; ohne `adapter` keine. Der Name ist der des Modellservers (Datei oder Ordner in models/adapters). */
+export interface LoraChoice {
+  adapter?: string;
+  /** Stärke, negativ = Gegenrichtung (manche LoRAs sind Regler mit zwei Seiten) */
+  adapter_scale?: number;
+}
+
+export const MAX_LORA_SCALE = 2;
+
+export interface LoraInfo {
+  id: string;
+  name: string;
+  /** Eigene Datei des Nutzers (nicht aus dem Katalog) */
+  own: boolean;
+  installed: boolean;
+  mb: number;
+  /** Empfohlene Stärke */
+  scale: number;
+  /** Klangmodell, für das sie trainiert ist (damit rechnet der Song dann); null = nicht erkennbar */
+  model: DitModel | null;
+  /** Dieses Klangmodell ist installiert */
+  model_installed: boolean;
+  /** acestep.cpp kann das Format laden (LoRA, LoKr) */
+  supported: boolean;
+  /** Liegt bereit, aber der laufende Modellserver kennt sie noch nicht (nur lokale Installation) */
+  needs_restart: boolean;
+  author?: string;
+  license?: string;
+  page?: string;
+}
+
+/** GET /api/loras */
+export interface LoraList {
+  /** Ordner für eigene Dateien */
+  dir: string;
+  loras: LoraInfo[];
+  loading: { id: string; done_mb: number } | null;
+  error: { id: string; message: string } | null;
+}
+
 /**
  * Engine eines Songs: ACE-Step 1.5 (acestep.cpp, alle Funktionen), YuE2 (yue2.cpp, nur ganze Songs; schreibt erst
  * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst) oder LeVo 2 (LeVo2.cpp, nur ganze Songs,
@@ -34,7 +74,7 @@ export const MUSIC_ENGINES = ["ace", "yue2", "levo2"] as const;
 export type MusicEngineId = (typeof MUSIC_ENGINES)[number];
 
 /** Parameter, mit denen ein Song erzeugt wurde (so an den Modellserver geschickt). */
-export interface SongParams extends Sampling {
+export interface SongParams extends Sampling, LoraChoice {
   prompt?: string;
   style?: string;
   caption: string;
@@ -153,7 +193,7 @@ export interface Song {
   source_url: string | null;
 }
 
-export interface GenerateRequest extends Sampling {
+export interface GenerateRequest extends Sampling, LoraChoice {
   prompt?: string;
   style?: string;
   caption?: string;
@@ -195,7 +235,7 @@ export interface SongPatch {
 }
 
 /** Einstellungen einer Vorlage: alles außer Idee (Prompt), Titel, Lyrics und Seed. */
-export interface PresetValues extends Sampling {
+export interface PresetValues extends Sampling, LoraChoice {
   style: string;
   /** Gesang: "instrumental" oder "song" (Lyrics schreibt dann das Modell, sofern keine eigenen da sind) */
   vocals: "instrumental" | "song";

@@ -99,6 +99,7 @@ function metaLine(song: Song, t: Translate): string {
     p.lm_top_p != null && `P${Number(p.lm_top_p).toFixed(2)}`,
     p.lm_top_k && `K${p.lm_top_k}`,
     p.solver && p.solver.toUpperCase(),
+    p.adapter && `LoRA ${p.adapter.replace(/\.safetensors$/, "")} ×${Number(p.adapter_scale ?? 1).toFixed(1)}`,
     p.lm_negative_prompt && `−${p.lm_negative_prompt.length > 24 ? p.lm_negative_prompt.slice(0, 23) + "…" : p.lm_negative_prompt}`,
     m.keyscale,
     m.duration && formatDuration(m.duration),

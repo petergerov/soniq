@@ -10,6 +10,7 @@ import { CoverSource } from "./cover-source.ts";
 import type { ExampleSong } from "./example-songs.ts";
 import { BubbleSlider } from "./bubble-slider.ts";
 import { EnginePicker } from "./engine-picker.ts";
+import { LoraPicker } from "./lora-picker.ts";
 import { LyricsEditor } from "./lyrics-editor.ts";
 import { PresetPicker } from "./preset-picker.ts";
 import { PromptBlocks } from "./prompt-blocks.ts";
@@ -88,6 +89,7 @@ export class GeneratorForm {
   private readonly trackPicker: TrackPicker;
   private readonly coverSource: CoverSource;
   private readonly sampling: SamplingControls;
+  private readonly lora: LoraPicker;
   private readonly lyrics: LyricsEditor;
   private readonly sliders: Record<"duration" | "bpm" | "steps" | "temperature" | "variants", BubbleSlider>;
   private readonly engine: EnginePicker;
@@ -122,6 +124,7 @@ export class GeneratorForm {
     this.lyrics = new LyricsEditor({ instrumental: this.f.instrumental, lyrics: this.f.lyrics }, deps.t);
     this.coverSource = new CoverSource({ api: deps.api, t: deps.t });
     this.sampling = new SamplingControls(deps.t);
+    this.lora = new LoraPicker({ api: deps.api, t: deps.t });
     // Nach dem Lyrics-Editor: die Spurauswahl fragt ihn, ob "Instrumental" gewählt ist
     this.trackPicker = new TrackPicker({ t: deps.t, instrumental: () => this.lyrics.instrumental, onModeChange: (mode) => this.modeChanged(mode) });
     // Spur für Spur geht nur mit dem Spuren-Modell; die Einstellungen sagen, ob es da ist
@@ -164,6 +167,7 @@ export class GeneratorForm {
       variants: this.sliders.variants.value,
       theme: this.theme,
       ...this.sampling.value,
+      ...this.lora.value,
     };
   }
 
@@ -180,6 +184,7 @@ export class GeneratorForm {
     this.sliders.temperature.value = v.lm_temperature;
     this.sliders.variants.value = v.variants;
     this.sampling.set(v);   // ältere Vorlagen ohne Sampling: Vorgaben
+    this.lora.set(v);
     setSelect(this.f.keyscale, v.keyscale, true);
     setSelect(this.f.timesignature, v.timesignature);
     if (isThemeId(v.theme)) {
@@ -263,6 +268,7 @@ export class GeneratorForm {
     this.trackPicker.refreshTexts();
     this.coverSource.refreshTexts();
     this.sampling.refreshTexts();
+    this.lora.refreshTexts();
     this.lyrics.sync();
     this.updateButton();
     if (!this.hint.hidden) this.hint.textContent = this.deps.t("need_prompt");
@@ -287,6 +293,7 @@ export class GeneratorForm {
     this.sliders.temperature.value = p.lm_temperature ?? DEFAULTS.lmTemperature;   // ältere Songs liefen mit der Modell-Vorgabe
     this.sliders.variants.value = 1;
     this.sampling.set(p);
+    this.lora.set(p);
     this.updateButton();
     setSelect(this.f.keyscale, p.keyscale, true);
     setSelect(this.f.timesignature, p.timesignature);
@@ -417,6 +424,7 @@ export class GeneratorForm {
     byId("genModeBox").hidden = other && !this.covers(engine);
     document.querySelector<HTMLElement>('[data-genmode="tracks"]')!.hidden = other;
     for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover);
+    byId("loraBox").hidden = other || this.trackPicker?.current === "tracks";   // Spuren rechnet ein anderes Modell
     byId("coverEngineHint").hidden = engine !== "yue2" || !cover;
   }
 
@@ -445,6 +453,7 @@ export class GeneratorForm {
       ...this.trackPicker.request,
       ...this.coverSource.request(),
       ...this.sampling.value,
+      ...(byId("loraBox").hidden ? {} : this.lora.value),
     };
   }
 

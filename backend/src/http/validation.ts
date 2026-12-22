@@ -1,5 +1,5 @@
 // Prüft und normalisiert JSON-Eingaben, bevor sie an die Services gehen.
-import { COVER_LEVELS, MIN_REPAINT_SECONDS, MUSIC_ENGINES, SAMPLING_DEFAULTS, type MusicEngineId, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type GenerationMode, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
+import { COVER_LEVELS, MAX_LORA_SCALE, MIN_REPAINT_SECONDS, MUSIC_ENGINES, SAMPLING_DEFAULTS, type MusicEngineId, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type GenerationMode, type LoraChoice, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
 import { AXIS_MAX, MAX_VERSION_COUNT, MAX_VERSION_TEXT } from "../../../shared/track-variation.ts";
 import { isStemTrack, orderTracks } from "../domain/stem.ts";
 import type { GenerateCommand, RepaintCommand } from "../services/generation-service.ts";
@@ -69,6 +69,7 @@ export function parseGenerateCommand(input: Input): GenerateCommand {
     engine: engine(input),
     ...generationMode(input),
     sampling: parseSampling(input),
+    lora: parseLora(input),
   };
 }
 
@@ -90,6 +91,13 @@ export function parseSampling(input: Input): Sampling {
     solver: solver as Required<Sampling>["solver"],
   };
   return Object.fromEntries(Object.entries(values).filter(([k, v]) => v !== d[k as keyof Sampling])) as Sampling;
+}
+
+/** LoRA und Stärke; ob es sie gibt, prüft der LoraService. */
+function parseLora(input: Input): LoraChoice {
+  const adapter = str(input, "adapter");
+  if (!adapter) return {};
+  return { adapter, adapter_scale: num(input, "adapter_scale", 1, { min: -MAX_LORA_SCALE, max: MAX_LORA_SCALE }) };
 }
 
 /** mode "tracks" mit mindestens einer bekannten Spur, "cover" mit Vorlage; sonst ganzer Song. */
@@ -164,6 +172,7 @@ export function parsePresetValues(input: Input): PresetValues {
     variants: num(input, "variants", 2, { integer: true, min: 1, max: 50 }),
     theme: str(input, "theme", "all"),
     ...parseSampling(input),
+    ...parseLora(input),
   };
 }
 

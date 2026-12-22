@@ -4,9 +4,10 @@ import { existsSync } from "node:fs";
 import { readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { loadConfig, type AppConfig } from "./config/app-config.ts";
-import { effectiveStemModel, STEM_MODELS, type MusicEngineFactory } from "./domain/music-engine.ts";
+import { DIT_MODELS, effectiveStemModel, STEM_MODELS, type MusicEngineFactory } from "./domain/music-engine.ts";
 import { HttpServer } from "./http/http-server.ts";
 import { registerFolderRoutes } from "./http/routes/folder-routes.ts";
+import { registerLoraRoutes } from "./http/routes/lora-routes.ts";
 import { registerPresetRoutes } from "./http/routes/preset-routes.ts";
 import { registerSetupRoutes } from "./http/routes/setup-routes.ts";
 import { registerStemRoutes } from "./http/routes/stem-routes.ts";
@@ -28,6 +29,7 @@ import { Database } from "./infrastructure/database.ts";
 import { EngineConf } from "./infrastructure/engine-conf.ts";
 import { EngineSupervisor } from "./infrastructure/engine-supervisor.ts";
 import { loadCatalog } from "./infrastructure/model-catalog.ts";
+import { LoraFiles } from "./infrastructure/lora-files.ts";
 import { buildFrontendIfStale } from "./infrastructure/frontend-build.ts";
 import { FolderRepository } from "./infrastructure/folder-repository.ts";
 import { PresetRepository } from "./infrastructure/preset-repository.ts";
@@ -40,6 +42,7 @@ import { SongStorage } from "./infrastructure/song-storage.ts";
 import { StemRepository } from "./infrastructure/stem-repository.ts";
 import { AnalysisService } from "./services/analysis-service.ts";
 import { FolderService } from "./services/folder-service.ts";
+import { LoraService } from "./services/lora-service.ts";
 import { PresetService } from "./services/preset-service.ts";
 import { SetupService } from "./services/setup-service.ts";
 import { ExtractTracks } from "./services/extract.ts";
@@ -91,7 +94,7 @@ async function main(): Promise<void> {
   const storage = new SongStorage(config.defaultSongsDir, () => settings.get().songs_dir);
   const modelInstalled = (file: string) => existsSync(join(config.modelsDir, file));
   // Fehlt das gewählte Spuren-Modell, aber das andere liegt im Ordner, rechnen die Spuren mit dem anderen
-  const engineFactory: MusicEngineFactory = (s) => new AceStepEngine({ ...s, stem_model: effectiveStemModel(s.stem_model, modelInstalled) });
+  const engineFactory: MusicEngineFactory = (s) => new AceStepEngine({ ...s, stem_model: effectiveStemModel(s.stem_model, modelInstalled) }, (id) => loras.lookup(id));
   const launcher = createProcessLauncher(config.platform);
   const catalog = loadCatalog(config.root);
   // Zweite Engine YuE2: nur ganze Songs, eigener Server (yue-server), Modelle im Modellordner unter yue2/
@@ -128,8 +131,18 @@ async function main(): Promise<void> {
     songs, settings, storage, engineFactory, yue2Factory, levo2Factory, keepAwake: createKeepAwake(config.platform),
     trackByTrack, extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
   });
+  // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
+  const engine = new EngineSupervisor({
+    bin: config.engineBin, modelsDir: config.modelsDir, adaptersDir: config.adaptersDir, dataDir: config.dataDir,
+    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, yue2, yuePort: config.yuePort, log,
+  });
+  const loras = new LoraService({
+    files: new LoraFiles(config.adaptersDir), ditInstalled: (model) => modelInstalled(DIT_MODELS[model]), serverUrl: () => settings.get().server_url,
+    busy: () => songs.countActive() > 0 || stems.pendingStemJobs().length > 0,
+    restartEngine: config.packaged ? async () => { await engine.start(engineConf.get().mode || "single"); } : undefined, log,
+  });
   const generation = new GenerationService({
-    songs, folders, storage, jobs: worker, removeStems: (id) => stemService.removeForSong(id), stemsAvailable, sources,
+    loras, songs, folders, storage, jobs: worker, removeStems: (id) => stemService.removeForSong(id), stemsAvailable, sources,
     yue2Available: () => yue2.available(), yue2CoverAvailable: () => yue2.coverAvailable(), levo2Available: () => levo2.available(),
   });
   const library = new LibraryService({
@@ -147,11 +160,6 @@ async function main(): Promise<void> {
     root: config.root, dataDir: config.dataDir, platform: config.platform, packaged: config.packaged,
     settings, engineFactory, yue2Factory, yue2Available: () => yue2.available(), launcher,
   });
-  // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
-  const engine = new EngineSupervisor({
-    bin: config.engineBin, modelsDir: config.modelsDir, dataDir: config.dataDir,
-    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, yue2, yuePort: config.yuePort, log,
-  });
   const setup = new SetupService({
     packaged: config.packaged, catalog, modelsDir: config.modelsDir, engineConf, engine, synthPort: config.synthPort,
     demucsSupported: () => demucs.supported(), demucsCoremlSupported: () => demucs.coremlSupported(), yue2, log,
@@ -166,6 +174,7 @@ async function main(): Promise<void> {
   registerSongRoutes(router, generation, library, sources, { apple, decoder });
   registerFolderRoutes(router, folderService, library);
   registerPresetRoutes(router, presets);
+  registerLoraRoutes(router, loras);
   registerSetupRoutes(router, setup);
   registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple, revoice, midi });
   registerSystemRoutes(router, { settings: settingsService, analysis, system, updates });

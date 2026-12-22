@@ -7,7 +7,7 @@ import type { HealthInfo, Settings } from "../../../shared/api.ts";
 import type { SongResultMeta } from "../../../shared/api.ts";
 import {
   DIT_MODELS, EngineError, STEM_GUIDANCE, STEM_MODELS, STEM_SHIFT, STEM_STEPS,
-  type AnalysisResult, type AudioFile, type CoverRequest, type GeneratedAudio, type MusicEngine, type ProgressReporter, type RepaintRequest,
+  type AnalysisResult, type AudioFile, type CoverRequest, type GeneratedAudio, type LoraLookup, type MusicEngine, type ProgressReporter, type RepaintRequest,
   type StemRequest,
 } from "../domain/music-engine.ts";
 import { DEFAULT_OUTPUT_FORMAT, OUTPUT_FORMATS, type AceOutputFormat } from "../domain/output-format.ts";
@@ -64,8 +64,10 @@ export class AceStepEngine implements MusicEngine {
   private readonly ditModel: string;
   private readonly stemModel: string;
   private readonly outputFormat: AceOutputFormat;
+  private readonly loras: LoraLookup;
 
-  constructor(settings: Settings) {
+  constructor(settings: Settings, loras: LoraLookup = () => undefined) {
+    this.loras = loras;
     this.base = settings.server_url.replace(/\/+$/, "");
     // Auf Apple M4 liefert das Sprachmodell unter Metal Unsinn (0 Codes) -> eigener CPU-Server
     this.lmBase = (settings.lm_url || settings.server_url).replace(/\/+$/, "");
@@ -75,6 +77,20 @@ export class AceStepEngine implements MusicEngine {
     this.ditModel = DIT_MODELS[settings.dit] ?? DIT_MODELS.standard;
     this.stemModel = STEM_MODELS[settings.stem_model] ?? STEM_MODELS.standard;
     this.outputFormat = OUTPUT_FORMATS[settings.output_format] ?? OUTPUT_FORMATS[DEFAULT_OUTPUT_FORMAT];
+  }
+
+  /**
+   * LoRA des Songs in die Synthese-Anfrage: mit dem Klangmodell, für das sie trainiert ist, und ihrem Triggerwort vor
+   * der Beschreibung. Das Sprachmodell bekommt beides nicht (die LoRA verändert nur das Klangmodell).
+   */
+  private applyLora(req: Json, params: Json): void {
+    if (typeof params.adapter !== "string" || !params.adapter) return;
+    const lora = this.loras(params.adapter);
+    req.adapter = params.adapter;
+    req.adapter_scale = params.adapter_scale ?? 1;
+    if (lora?.model) req.synth_model = DIT_MODELS[lora.model];
+    const caption = String(req.caption ?? "");
+    if (lora?.trigger && !caption.includes(lora.trigger)) req.caption = [lora.trigger, caption].filter(Boolean).join(", ");
   }
 
   async health(): Promise<HealthInfo> {
@@ -111,12 +127,13 @@ export class AceStepEngine implements MusicEngine {
     }
     Object.assign(enriched, this.outputFormat);
     enriched.synth_model = req.synth_model;
+    const meta = Object.fromEntries(META_FIELDS.map((k) => [k, enriched[k] ?? null]));
+    this.applyLora(enriched, params);
 
     // 2) Synthese
     const synthJob = await this.jobs.startJob(this.base, "/synth", { body: JSON.stringify(enriched), headers: { "content-type": "application/json" } }, signal);
     const synthResult = await this.jobs.waitForJob(this.base, synthJob, "Synthese", start, progress, signal);
     const { audio, extension } = await this.jobs.extractAudio(synthResult, "/synth");
-    const meta = Object.fromEntries(META_FIELDS.map((k) => [k, enriched[k] ?? null]));
     return { audio, extension, meta };
   }
 
@@ -156,6 +173,7 @@ export class AceStepEngine implements MusicEngine {
     Object.assign(req, this.outputFormat, {
       task_type: "repaint", synth_model: this.ditModel, repainting_start: r.start, repainting_end: r.end,
     });
+    this.applyLora(req, r.params);
     const form = synthForm(req, { audio: { data: r.source, name: r.sourceName } });
     const job = await this.jobs.startJob(this.base, "/synth", { body: form }, signal);
     const res = await this.jobs.waitForJob(this.base, job, "Repaint", performance.now(), progress, signal);
@@ -168,6 +186,7 @@ export class AceStepEngine implements MusicEngine {
     // Wie Repaint ohne Sprachmodell: Caption und Lyrics gehen wörtlich an das Klangmodell, die Länge gibt die Vorlage vor
     const req = aceFields(r.params, ["duration", "lm_model"]);
     Object.assign(req, this.outputFormat, { task_type: r.task, synth_model: this.ditModel, audio_cover_strength: r.strength });
+    this.applyLora(req, r.params);
     const form = synthForm(req, { audio: r.source, ref_audio: r.reference });
     const job = await this.jobs.startJob(this.base, "/synth", { body: form }, signal);
     const res = await this.jobs.waitForJob(this.base, job, "Cover", performance.now(), progress, signal);
