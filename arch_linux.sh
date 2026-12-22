@@ -209,7 +209,9 @@ starte_server() {
   local SERVER_ARGS=(--models "$MODELS" --max-batch 1)
   [ -n "$VAE_CHUNK" ] && SERVER_ARGS+=(--vae-chunk "$VAE_CHUNK")
   # Synth: Modelle im VRAM halten wenn genug Speicher (KEEP_LOADED=1) oder große VAE-Kacheln
-  local SYNTH_ARGS=("${SERVER_ARGS[@]}")
+  # LoRAs liest nur der Synthese-Server, und nur beim Start
+  mkdir -p "$MODELS/adapters"
+  local SYNTH_ARGS=("${SERVER_ARGS[@]}" --adapters "$MODELS/adapters")
   if [ "$KEEP_LOADED" = "1" ] || [ "$KEEP_LOADED" = "true" ] || { [ -z "$KEEP_LOADED" ] && { [ -z "$VAE_CHUNK" ] || [ "${VAE_CHUNK:-0}" -ge 512 ] 2>/dev/null; }; }; then
     SYNTH_ARGS+=(--keep-loaded)
   fi
