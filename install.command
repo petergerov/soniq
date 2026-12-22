@@ -132,7 +132,7 @@ fi
 [ -f "$STABLE_AUDIO_MODELS/${STABLE_AUDIO_FILES%%:*}" ] && STABLE_AUDIO=1
 if [ "$STABLE_AUDIO" != 1 ] && [ "$AUTO" != 1 ]; then
   echo ""
-  echo "  Stable Audio 3 Medium (optional engine, 3.6 GB): instrumentals only, about 12 s per minute of music on an M2 Pro."
+  echo "  Stable Audio 3 Medium (optional engine, 3.6 GB): about 12 s per minute of music on an M2 Pro; ACE-Step adds the vocals."
   echo "  Stability AI Community License (free up to 1 million US dollars annual revenue):"
   echo "  https://huggingface.co/stabilityai/stable-audio-3-medium"
   read -r -p "  Accept the license and download Stable Audio as well? [Enter = no, y = yes] " a

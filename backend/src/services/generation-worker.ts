@@ -14,6 +14,7 @@ import { hasCover, runCover } from "./cover.ts";
 import { hasAccompany, hasReplace, type ReplaceAccompany } from "./replace-accompany.ts";
 import { hasRepaint, runRepaint } from "./repaint.ts";
 import type { SourceAudio } from "./source-audio.ts";
+import { hasStableVocals, type StableVocals } from "./stable-vocals.ts";
 import { hasTracks, type TrackByTrack } from "./track-by-track.ts";
 import { runYue2Cover } from "./yue2-cover.ts";
 
@@ -32,8 +33,10 @@ export interface GenerationWorkerDeps {
   yue2Factory: MusicEngineFactory;
   /** Dritte Engine LeVo 2 (nur ganze Songs mit params.engine "levo2") */
   levo2Factory: MusicEngineFactory;
-  /** Vierte Engine Stable Audio 3 (nur Instrumentals mit params.engine "stable") */
+  /** Vierte Engine Stable Audio 3 (params.engine "stable"): Instrumentals und die Band für Songs mit Gesang */
   stableAudioFactory: MusicEngineFactory;
+  /** Songs mit Stable Audio und Gesang von ACE-Step */
+  stableVocals: StableVocals;
   keepAwake: KeepAwake;
   /** "Spur für Spur" (Songs mit params.mode "tracks") */
   trackByTrack: TrackByTrack;
@@ -123,6 +126,13 @@ export class GenerationWorker implements JobRunner {
         const result = await this.deps.replaceAccompany.run(songId, params, engine, depth, report, abort.signal);
         if (songs.status(songId) !== "running") return;
         songs.markDone(songId, { file: result.file, engine: `${engine.name}+${params.mode}`, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
+        return;
+      }
+      if (hasStableVocals(params)) {
+        const band = this.deps.stableAudioFactory({ ...settings, output_format: "wav16" });
+        const result = await this.deps.stableVocals.run(songId, params, engine, band, depth, report, abort.signal);
+        if (songs.status(songId) !== "running") return;
+        songs.markDone(songId, { file: result.file, engine: `${band.name}+${engine.name}`, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
         return;
       }
       if (params.engine && params.engine !== "ace") {

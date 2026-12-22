@@ -42,6 +42,10 @@ function folderClause(folder: FolderFilter | undefined): { sql: string; params: 
   return { sql: "", params: [] };
 }
 
+/** Engine eines Songs; Stable Audio mit Gesang getrennt, denn den singt ACE-Step und er dauert viel länger als die Band */
+const ENGINE_KEY = `CASE WHEN json_extract(params,'$.engine')='stable' AND json_extract(params,'$.lyrics')<>'[Instrumental]'
+  THEN 'stable+vocals' ELSE COALESCE(json_extract(params,'$.engine'), 'ace') END`;
+
 export class SongRepository {
   private readonly db: Database;
 
@@ -107,7 +111,7 @@ export class SongRepository {
   /** Rechnet gerade ein Song auf ACE-Step (acestep.cpp)? YuE2 und LeVo 2 haben eigene Programme. */
   aceRunning(): boolean {
     return !!this.db.get<{ n: number }>(
-      "SELECT COUNT(*) AS n FROM songs WHERE status='running' AND COALESCE(json_extract(params,'$.engine'), 'ace')='ace'",
+      "SELECT COUNT(*) AS n FROM songs WHERE status='running' AND " + ENGINE_KEY + " IN ('ace', 'stable+vocals')",
     )?.n;
   }
 
@@ -146,7 +150,7 @@ export class SongRepository {
         WHEN 'accompany' THEN COALESCE(json_array_length(json_extract(params,'$.tracks')), 1)
         ELSE 1
       END AS units,
-      COALESCE(json_extract(params,'$.engine'), 'ace') AS engine`;
+      ${ENGINE_KEY} AS engine`;
     const finished = this.db.all<RunRecord>(`SELECT ${cols} FROM songs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT 60`).reverse();
     const active = this.db.all<RunRecord>(
       `SELECT ${cols} FROM songs WHERE status IN ('queued','running') ORDER BY status='running' DESC, created_at, rowid`);

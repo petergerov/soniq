@@ -163,6 +163,16 @@ export function legoCaption(track: StemTrack, styleCaption: string): string {
   return [...new Set(parts.join(", ").split(", ").filter(Boolean))].join(", ");
 }
 
+/**
+ * Beschreibung nur für die Band: ohne die Teile, die vom Gesang handeln ("A soulful ballad with a raspy female vocal"
+ * -> "A soulful ballad"). Teile ohne Gesang bleiben unverändert, auch "drum and bass".
+ */
+export function bandCaption(caption: string): string {
+  const clean = (part: string) => !VOCAL_TAG.test(part) ? part
+    : part.split(/\s+(?:with|featuring|and)\s+/i).filter((p) => !VOCAL_TAG.test(p)).join(", ");
+  return caption.split(/[,.;\n]+/).map((p) => clean(p.trim())).filter(Boolean).join(", ");
+}
+
 const ENERGY_WORD = /\b(?:very calm|high energy|calm|energetic|driving|fiery|lively|gentle|mellow|relaxed|upbeat|intense|powerful|soft)\b/i;
 
 /**

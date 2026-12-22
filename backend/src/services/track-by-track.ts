@@ -74,7 +74,7 @@ function formatElapsed(seconds: number): string {
 }
 
 /** Eigene Angaben haben Vorrang, der Rest kommt aus dem Plan des Sprachmodells */
-function songMeta(params: SongParams, plan: SongResultMeta, wantsVocals: boolean): SongResultMeta {
+export function songMeta(params: SongParams, plan: SongResultMeta, wantsVocals: boolean): SongResultMeta {
   return {
     bpm: params.bpm || plan.bpm || null,
     keyscale: params.keyscale || plan.keyscale || null,

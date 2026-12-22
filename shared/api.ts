@@ -69,7 +69,8 @@ export interface LoraList {
  * Engine eines Songs: ACE-Step 1.5 (acestep.cpp, alle Funktionen), YuE2 (yue2.cpp, nur ganze Songs; schreibt erst
  * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst), LeVo 2 (LeVo2.cpp, nur ganze Songs,
  * warmer Band-Klang, sehr langsam; Lizenz nur für Forschung und privat, darum nur über den Installer) oder Stable Audio 3
- * Medium ("stable", audio.cpp, nur ganze Instrumentals, sehr schnell; nur über den Installer).
+ * Medium ("stable", audio.cpp, sehr schnell, nur Instrumentals; bei Songs mit Gesang singt ACE-Step über die Band; nur
+ * über den Installer).
  */
 export const MUSIC_ENGINES = ["ace", "yue2", "levo2", "stable"] as const;
 export type MusicEngineId = (typeof MUSIC_ENGINES)[number];
@@ -216,7 +217,7 @@ export interface GenerateRequest extends Sampling, LoraChoice {
   tracks?: StemTrack[];
   /** Bei mode "cover" */
   cover?: CoverSettings;
-  /** Fehlt = ACE-Step; "stable" nur für Instrumentals; YuE2 und LeVo 2 nur mit mode "full" (siehe SettingsView.yue2_available, levo2_available) */
+  /** Fehlt = ACE-Step; "stable", YuE2 und LeVo 2 nur mit mode "full", "stable" mit Gesang braucht das Spuren-Modell (siehe SettingsView.yue2_available, levo2_available) */
   engine?: MusicEngineId;
   group_id?: string | null;
   folder_id?: string | null;

@@ -50,6 +50,7 @@ import { SetupService } from "./services/setup-service.ts";
 import { ExtractTracks } from "./services/extract.ts";
 import { ReplaceAccompany } from "./services/replace-accompany.ts";
 import { TrackByTrack } from "./services/track-by-track.ts";
+import { StableVocals } from "./services/stable-vocals.ts";
 import { StemService } from "./services/stem-service.ts";
 import { MidiService } from "./services/midi-service.ts";
 import { StemVersions } from "./services/stem-versions.ts";
@@ -108,7 +109,7 @@ async function main(): Promise<void> {
     install: levo2, tmpDir: join(config.dataDir, "tmp"), codecBin: config.codecBin, platform: config.platform,
   });
 
-  // Vierte Engine Stable Audio 3: nur Instrumentals, kein Server (audiocpp_cli je Song), nur über install.command
+  // Vierte Engine Stable Audio 3: Instrumentals (Gesang singt ACE-Step darüber, services/stable-vocals.ts), kein Server (audiocpp_cli je Song), nur über install.command
   const stableAudio = new StableAudioInstall(config.stableAudioBin, config.stableAudioModelsDir, catalog.stableAudio.files);
   const stableAudioFactory: MusicEngineFactory = (s) => new StableAudioEngine(s, {
     install: stableAudio, tmpDir: join(config.dataDir, "tmp"), codecBin: config.codecBin, platform: config.platform,
@@ -135,10 +136,11 @@ async function main(): Promise<void> {
   const versions = new StemVersions({ stems, songs, storage, stemsAvailable });
   const revoice = new Revoice({ stems, songs, extract, versions, stemsAvailable, demucsAvailable: (m) => demucs.available(m) });
   const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id), demucs, decoder });
+  const stableVocals = new StableVocals({ stems, storage, removeStems: (id) => stemService.removeForSong(id) });
   const sources = new SourceAudio({ songs, storage });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({
-    songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, keepAwake: createKeepAwake(config.platform),
+    songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, stableVocals, keepAwake: createKeepAwake(config.platform),
     trackByTrack, extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
   });
   // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip

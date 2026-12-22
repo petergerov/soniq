@@ -107,6 +107,8 @@ export class GeneratorForm {
   private lastAnalysis: AnalyzeResult | null = null;
   /** YuE2 covert (Modelle für die Partitur liegen bereit) */
   private yue2Cover = false;
+  /** Spuren-Modell von ACE-Step da? */
+  private stemsAvailable = false;
 
   constructor(deps: GeneratorFormDeps) {
     this.deps = deps;
@@ -132,7 +134,7 @@ export class GeneratorForm {
     // Spur für Spur geht nur mit dem Spuren-Modell; die Einstellungen sagen, ob es da ist
     void deps.api.settings().then((s) => {
       setPackagedApp(s.packaged);
-      this.trackPicker.setAvailable(s.stems_available);
+      this.setStemsAvailable(s.stems_available);
       this.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false, s.stable_available ?? false);
     }, () => {});
     const slider = (name: string, onChange?: () => void) => new BubbleSlider(this.form.querySelector(`input[name="${name}"]`)!.closest<HTMLElement>(".slider")!, onChange);
@@ -259,9 +261,11 @@ export class GeneratorForm {
     this.engine.setAvailable("stable", stable);
   }
 
-  /** Spuren-Modell ist (jetzt) da bzw. fehlt: "Spur für Spur" freigeben oder sperren. */
+  /** Spuren-Modell ist (jetzt) da bzw. fehlt: "Spur für Spur" und Gesang zu Stable Audio freigeben oder sperren. */
   setStemsAvailable(available: boolean): void {
+    this.stemsAvailable = available;
     this.trackPicker.setAvailable(available);
+    this.updateFields();
   }
 
   /** Texte neu setzen (nach Sprachwechsel). */
@@ -428,7 +432,7 @@ export class GeneratorForm {
     document.querySelector<HTMLElement>('[data-genmode="tracks"]')!.hidden = other;
     for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover) && !(engine === "stable" && STABLE_FIELDS.includes(id));
     byId("loraBox").hidden = other || this.trackPicker?.current === "tracks";   // Spuren rechnet ein anderes Modell
-    this.lyrics?.setVocalsAvailable(engine !== "stable");   // Stable Audio: nur Instrumentals
+    this.lyrics?.setVocalsAvailable(engine !== "stable" || this.stemsAvailable);   // zu Stable Audio singt das Spuren-Modell von ACE-Step
     byId("coverEngineHint").hidden = engine !== "yue2" || !cover;
   }
 

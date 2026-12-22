@@ -90,8 +90,9 @@ ACE-Step** keeps the voice (for example from YuE2) and has ACE-Step play new dru
 
 **Fourth engine Stable Audio 3 (optional, local Mac installation only):** `./install.command --stable-audio` builds
 [audio.cpp](https://github.com/0xShug0/audio.cpp) with Stable Audio and downloads Stable Audio 3 Medium (3.6 GB, checked
-by SHA-256). It appears as **Stable Audio** under **Engine** and makes instrumentals only, very fast: about 12 s per
-minute of music on an M2 Pro. Tempo and key go into the prompt, prompts work in English only. Details:
+by SHA-256). It appears as **Stable Audio** under **Engine** and makes instrumentals very fast: about 12 s per
+minute of music on an M2 Pro. With **Song**, ACE-Step sings your lyrics over that band (needs the track model, about
+4 minutes per minute of music with XL); band and vocals are separate tracks in the mixer. Tempo and key go into the prompt, prompts work in English only. Details:
 [docs/stable-audio.md](docs/stable-audio.md).
 
 **LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Five can be downloaded
