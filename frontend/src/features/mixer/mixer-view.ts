@@ -13,6 +13,7 @@ import { AXIS_MAX, chipsFor, MAX_VERSION_COUNT, MAX_VERSION_TEXT, variationTags,
 import type { ApiClient } from "../../core/api-client.ts";
 import { confirmDialog, errorDialog } from "../../core/dialogs.ts";
 import { byId, closest, escapeHtml as esc, saveBlob } from "../../core/dom.ts";
+import { storage } from "../../core/storage.ts";
 import { formatDuration } from "../../core/format.ts";
 import { stemsMissingText } from "../../core/stems-hint.ts";
 import type { Translate } from "../../i18n/i18n.ts";
@@ -42,7 +43,12 @@ export interface MixerViewDeps {
   engine: AudioEngine;
   /** Spuren-Modell vorhanden (sonst keine neuen Versionen) */
   stemsAvailable: () => boolean;
+  /** macOS: Spuren und Mix auch als ALAC, AAC, AIFF herunterladen */
+  appleAudio: () => boolean;
 }
+
+/** Gewähltes Download-Format im Mixer ("" = WAV) */
+const FORMAT_KEY = "mixerFormat";
 
 /** Eine Version eines Kanals: Spur-ID (oder SOURCE_CHANNEL für die Vorlage), ihre Wellenform und, sobald geladen, ihr Audio */
 interface Take {
@@ -98,6 +104,7 @@ export class MixerView {
   private readonly timeEl = byId("mixerTime");
   private readonly scrub = byId<HTMLInputElement>("mixerScrub");
   private readonly mixButton = byId<HTMLButtonElement>("mixerMixDl");
+  private readonly formatSelect = byId<HTMLSelectElement>("mixerFormat");
   private readonly zipLink = byId<HTMLAnchorElement>("mixerZip");
   private readonly addBar = byId("mixerAddBar");
   private readonly addButton = byId<HTMLButtonElement>("mixerAddTrack");
@@ -119,6 +126,11 @@ export class MixerView {
     byId("mixerBack").addEventListener("click", () => deps.back());
     this.playBtn.addEventListener("click", () => void this.togglePlay());
     this.mixButton.addEventListener("click", () => void this.downloadMix());
+    this.formatSelect.value = storage.get(FORMAT_KEY) ?? "";
+    this.formatSelect.addEventListener("change", () => {
+      storage.set(FORMAT_KEY, this.formatSelect.value);
+      this.channels.forEach((ch) => this.renderChannel(ch));
+    });
     this.scrub.addEventListener("input", () => this.seekTo((Number(this.scrub.value) / 1000) * deps.engine.duration));
     deps.engine.onState(() => this.updatePlayButton());
     deps.engine.onTick(() => this.updateTransport());
@@ -149,6 +161,7 @@ export class MixerView {
     this.timeEl.textContent = "…";
     this.scrub.value = "0";
     this.zipLink.hidden = true;
+    this.formatSelect.hidden = !this.deps.appleAudio();
     this.updateMixButton();
 
     let song = this.deps.findSong(songId);
@@ -367,7 +380,7 @@ export class MixerView {
       ? `${active && ch.track ? `v${active.version} · ` : ""}${t("ver_versions", ch.takes.length)}${pending ? " …" : ""}`
       : "";
     const dl = ch.row.querySelector<HTMLAnchorElement>(".mixer-dl")!;
-    if (active?.url) dl.href = `${active.url}?download=1`;
+    if (active?.url) dl.href = this.downloadUrl(active.url);
     dl.hidden = !active?.url;
     const spark = ch.row.querySelector<HTMLButtonElement>(".mixer-new");
     if (spark) {
@@ -388,7 +401,7 @@ export class MixerView {
       : take.status === "queued" ? `<span class="s">${t("waiting")}</span>`
       : `<span class="s err" title="${esc(take.message)}">${t(take.message === "cancelled" ? "cancelled" : "error")}</span>`;
     const desc = this.describe(ch, take);
-    const dl = take.url ? `<a class="sek icon mini" href="${take.url}?download=1" download title="${t("download")}" aria-label="${t("download")}">↓</a>` : "";
+    const dl = take.url ? `<a class="sek icon mini" href="${this.downloadUrl(take.url)}" download title="${t("download")}" aria-label="${t("download")}">↓</a>` : "";
     // Die hörbare Version und laufende lassen sich nicht löschen (erst umschalten bzw. abbrechen); eine hinzugefügte
     // Spur schon, auch ihre letzte Version: dann ist die Spur weg
     const idle = take.status !== "queued" && take.status !== "running";
@@ -633,14 +646,25 @@ export class MixerView {
     this.mixButton.title = audible ? t("mix_dl_tip") : t("mix_dl_silent");
   }
 
-  /** Der Server mischt die gespeicherten Spuren mit den aktuellen Reglern; die WAV-Datei kommt als Download. */
+  /** Download-Format: ein Apple-Format (nur, wenn der Server es kann) oder "" für WAV */
+  private format(): string {
+    return this.deps.appleAudio() ? this.formatSelect.value : "";
+  }
+
+  /** Download-Adresse einer Spur im gewählten Format */
+  private downloadUrl(url: string): string {
+    const format = this.format();
+    return format ? `${url}?format=${format}` : `${url}?download=1`;
+  }
+
+  /** Der Server mischt die gespeicherten Spuren mit den aktuellen Reglern; die Datei kommt als Download. */
   private async downloadMix(): Promise<void> {
     const songId = this.songId;
     if (!songId || this.mixing) return;
     this.mixing = true;
     this.updateMixButton();
     try {
-      const { blob, filename } = await this.deps.api.mixdown(songId, this.gains());
+      const { blob, filename } = await this.deps.api.mixdown(songId, this.gains(), this.format());
       saveBlob(blob, filename);
     } catch (e) {
       void errorDialog(this.deps.t, e);

@@ -15,6 +15,12 @@ import { registerSystemRoutes } from "./http/routes/system-routes.ts";
 import { Router } from "./http/router.ts";
 import { StaticFiles } from "./http/static-files.ts";
 import { AceStepEngine } from "./infrastructure/ace-step-engine.ts";
+import { Yue2Engine } from "./infrastructure/yue2-engine.ts";
+import { Yue2Install } from "./infrastructure/yue2-install.ts";
+import { Levo2Engine } from "./infrastructure/levo2-engine.ts";
+import { Levo2Install } from "./infrastructure/levo2-install.ts";
+import { AppleAudio } from "./infrastructure/apple-audio.ts";
+import { AudioDecoder } from "./infrastructure/audio-decoder.ts";
 import { DemucsSeparator } from "./infrastructure/demucs-separator.ts";
 import { Database } from "./infrastructure/database.ts";
 import { EngineConf } from "./infrastructure/engine-conf.ts";
@@ -84,6 +90,15 @@ async function main(): Promise<void> {
   // Fehlt das gewählte Spuren-Modell, aber das andere liegt im Ordner, rechnen die Spuren mit dem anderen
   const engineFactory: MusicEngineFactory = (s) => new AceStepEngine({ ...s, stem_model: effectiveStemModel(s.stem_model, modelInstalled) });
   const launcher = createProcessLauncher(config.platform);
+  const catalog = loadCatalog(config.root);
+  // Zweite Engine YuE2: nur ganze Songs, eigener Server (yue-server), Modelle im Modellordner unter yue2/
+  const yue2 = new Yue2Install(config.yueBin, config.yueModelsDir, catalog.yue2.files);
+  const yue2Factory: MusicEngineFactory = (s) => new Yue2Engine(s);
+  // Dritte Engine LeVo 2: nur ganze Songs, kein Server (levo-cli und levo-render je Song), nur über install.command
+  const levo2 = new Levo2Install(config.levoBinDir, config.levoModelsDir, catalog.levo2.files);
+  const levo2Factory: MusicEngineFactory = (s) => new Levo2Engine(s, {
+    install: levo2, tmpDir: join(config.dataDir, "tmp"), codecBin: config.codecBin, platform: config.platform,
+  });
 
   // Services
   const stems = new StemRepository(db);
@@ -93,17 +108,22 @@ async function main(): Promise<void> {
   const demucs = new DemucsSeparator({
     binDir: config.demucsBinDir, modelsDir: config.modelsDir, tmpDir: join(config.dataDir, "tmp"), log, device: () => settings.get().demucs_device,
   });
-  const extract = new ExtractTracks({ stems, songs, storage, stemsAvailable, demucs });
+  // MP3-Songs für Demucs: mp3-codec von acestep.cpp, in der fertigen Mac-App afconvert
+  const decoder = new AudioDecoder({ codecBin: config.codecBin, tmpDir: join(config.dataDir, "tmp"), platform: config.platform });
+  // Apple-Formate (ALAC, AAC, AIFF) beim Herunterladen, nur macOS (afconvert)
+  const apple = new AppleAudio(config.platform, join(config.dataDir, "tmp"));
+  const extract = new ExtractTracks({ stems, songs, storage, stemsAvailable, demucs, decoder });
   const versions = new StemVersions({ stems, songs, storage, stemsAvailable });
   const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id) });
   const sources = new SourceAudio({ songs, storage });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({
-    songs, settings, storage, engineFactory, keepAwake: createKeepAwake(config.platform),
+    songs, settings, storage, engineFactory, yue2Factory, levo2Factory, keepAwake: createKeepAwake(config.platform),
     trackByTrack, extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
   });
   const generation = new GenerationService({
     songs, folders, storage, jobs: worker, removeStems: (id) => stemService.removeForSong(id), stemsAvailable, sources,
+    yue2Available: () => yue2.available(), levo2Available: () => levo2.available(),
   });
   const library = new LibraryService({
     songs, folders, storage, stemCounts: () => stems.counts(), pendingStemJobs: () => stems.pendingStemJobs(),
@@ -112,21 +132,21 @@ async function main(): Promise<void> {
   const settingsService = new SettingsService({
     settings, songs, storage, modelsDir: config.modelsDir, packaged: config.packaged,
     demucsAvailable: () => demucs.availability(), demucsSupported: () => demucs.supported(), demucsCoreml: () => demucs.coremlAvailability(),
-    demucsCoremlSupported: () => demucs.coremlSupported(),
+    demucsCoremlSupported: () => demucs.coremlSupported(), demucsMp3: () => decoder.canDecode("song.mp3"), appleAudio: () => apple.available(), yue2, levo2,
   });
   const analysis = new AnalysisService(settings, engineFactory);
   const system = new SystemService({
     root: config.root, dataDir: config.dataDir, platform: config.platform, packaged: config.packaged,
-    settings, engineFactory, launcher,
+    settings, engineFactory, yue2Factory, yue2Available: () => yue2.available(), launcher,
   });
   // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
   const engine = new EngineSupervisor({
     bin: config.engineBin, modelsDir: config.modelsDir, dataDir: config.dataDir,
-    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, log,
+    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, yue2, yuePort: config.yuePort, log,
   });
   const setup = new SetupService({
-    packaged: config.packaged, catalog: loadCatalog(config.root), modelsDir: config.modelsDir, engineConf, engine, synthPort: config.synthPort,
-    demucsSupported: () => demucs.supported(), demucsCoremlSupported: () => demucs.coremlSupported(), log,
+    packaged: config.packaged, catalog, modelsDir: config.modelsDir, engineConf, engine, synthPort: config.synthPort,
+    demucsSupported: () => demucs.supported(), demucsCoremlSupported: () => demucs.coremlSupported(), yue2, log,
   });
   const updates = new UpdateService({
     root: config.root, platform: config.platform, packaged: config.packaged, appVersion: config.appVersion, git: new Git(config.root), songs, launcher, port: config.port,
@@ -135,11 +155,11 @@ async function main(): Promise<void> {
 
   // HTTP
   const router = new Router();
-  registerSongRoutes(router, generation, library, sources);
+  registerSongRoutes(router, generation, library, sources, { apple, decoder });
   registerFolderRoutes(router, folderService, library);
   registerPresetRoutes(router, presets);
   registerSetupRoutes(router, setup);
-  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker });
+  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple });
   registerSystemRoutes(router, { settings: settingsService, analysis, system, updates });
   const server = new HttpServer(router, new StaticFiles(config.frontendDir), log);
 

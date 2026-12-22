@@ -2,7 +2,7 @@
 # Beendet Web-App und Modellserver und schließt die Browser-Tabs der App.
 source "$(dirname "$0")/scripts/common.sh"
 
-for P in "$PORT" "$SYNTH_PORT" "$LM_PORT"; do
+for P in "$PORT" "$SYNTH_PORT" "$LM_PORT" "$YUE_PORT"; do
   PIDS=$(lsof -i :"$P" -sTCP:LISTEN -t 2>/dev/null)
   if [ -n "$PIDS" ]; then
     echo "Stopping server on port $P..."

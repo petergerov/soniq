@@ -1,5 +1,5 @@
 // Prüft und normalisiert JSON-Eingaben, bevor sie an die Services gehen.
-import { COVER_LEVELS, MIN_REPAINT_SECONDS, SAMPLING_DEFAULTS, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type GenerationMode, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
+import { COVER_LEVELS, MIN_REPAINT_SECONDS, MUSIC_ENGINES, SAMPLING_DEFAULTS, type MusicEngineId, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type GenerationMode, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
 import { AXIS_MAX, MAX_VERSION_COUNT, MAX_VERSION_TEXT } from "../../../shared/track-variation.ts";
 import { isStemTrack, orderTracks } from "../domain/stem.ts";
 import type { GenerateCommand, RepaintCommand } from "../services/generation-service.ts";
@@ -66,6 +66,7 @@ export function parseGenerateCommand(input: Input): GenerateCommand {
     lmTemperature: input.lm_temperature === undefined || input.lm_temperature === null ? null : num(input, "lm_temperature", 0),
     groupId: optionalId(input, "group_id"),
     folderId: optionalId(input, "folder_id"),
+    engine: engine(input),
     ...generationMode(input),
     sampling: parseSampling(input),
   };
@@ -92,6 +93,12 @@ export function parseSampling(input: Input): Sampling {
 }
 
 /** mode "tracks" mit mindestens einer bekannten Spur, "cover" mit Vorlage; sonst ganzer Song. */
+function engine(input: Input): MusicEngineId {
+  const value = str(input, "engine", "ace");
+  if (!(MUSIC_ENGINES as readonly string[]).includes(value)) invalid("engine", `one of ${MUSIC_ENGINES.join(", ")} expected`);
+  return value as MusicEngineId;
+}
+
 function generationMode(input: Input): { mode: GenerationMode; tracks: StemTrack[]; cover: CoverSettings | null } {
   const mode = str(input, "mode", "full");
   if (mode !== "full" && mode !== "tracks" && mode !== "cover") invalid("mode", '"full", "tracks" or "cover" expected');

@@ -431,7 +431,7 @@ textarea[aria-invalid=true] { border-color: var(--error); box-shadow: 0 0 0 3px 
 .voice-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .lyrics-panel .field.voice { flex-direction: row; align-items: center; gap: 12px; margin: 0 0 10px; }
 .lyrics-panel .field.voice > .lbl, .lyrics-panel .field.voice > .lbl-wrap { margin: 0; }
-.vocals .seg button[aria-pressed=true], .voice .seg button[aria-pressed=true], .genmode .seg button[aria-pressed=true] { color: var(--accent-soft); border-color: rgba(167, 139, 250, .45); background: var(--accent-tint); }
+.vocals .seg button[aria-pressed=true], .voice .seg button[aria-pressed=true], .genmode .seg button[aria-pressed=true], .engine .seg button[aria-pressed=true] { color: var(--accent-soft); border-color: rgba(167, 139, 250, .45); background: var(--accent-tint); }
 .upd-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .upd-row .small { font-size: 12px; color: var(--muted); }
 .upd-list { margin: 6px 0 8px; padding-left: 18px; font-size: 12px; color: var(--muted); }
@@ -480,6 +480,7 @@ dialog.setup { width: min(560px, calc(100vw - 32px)); }
 
 /* Erzeugung: Spur für Spur (Spurauswahl) */
 .genmode .seg button:disabled { opacity: .45; cursor: not-allowed; }
+.engine [data-engine-hint] { display: block; margin-top: 6px; }
 .track-chips { margin: 2px 0 0; }
 .track-chips .chip { cursor: pointer; font: inherit; font-size: 12px; }
 .track-chips .chip:disabled { opacity: .35; cursor: not-allowed; }
@@ -508,6 +509,7 @@ body.in-mixer { padding-bottom: 24px; }
 .mixer-head { display: flex; align-items: center; gap: 14px; }
 .mixer-head .col-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mixer-head .download { flex: none; }
+.mixer-head select { flex: none; }
 .mixer-head .download:disabled { opacity: .45; cursor: not-allowed; background: transparent; }
 .mixer-transport { display: flex; align-items: center; gap: 12px; padding: 10px 12px;
   border: 1px solid var(--line); border-radius: var(--radius-sm); background: rgba(255, 255, 255, .02); }

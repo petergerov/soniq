@@ -2,7 +2,9 @@
 
 Create your own songs locally – no limits, no subscription, no cloud.
 A web interface for [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) via
-[acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp).
+[acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp), optionally with [YuE2](https://huggingface.co/m-a-p/YuE2-3B)
+via [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp) as a second engine and, in the local Mac installation,
+[LeVo 2](https://github.com/tencent-ailab/SongGeneration) via [LeVo2.cpp](https://github.com/ckadirt/LeVo2.cpp) as a third.
 
 - **Mac** (Apple Silicon, Metal): this page. Detailed guide with pictures: **[docs/guide](docs/guide/README.md)**
 - **Windows** (NVIDIA, CUDA/Vulkan): **[README-WINDOWS.md](README-WINDOWS.md)**
@@ -29,7 +31,7 @@ The installer
 7. sets up the icons for **start / stop** and starts the app.
 
 It can be run again at any time; finished steps are skipped.
-Options: `--yes` (no questions), `--lm 0.6B|1.7B|4B`, `--xl`, `--stems`, `--xl-stems`, `--no-start`.
+Options: `--yes` (no questions), `--lm 0.6B|1.7B|4B`, `--xl`, `--stems`, `--xl-stems`, `--yue2`, `--no-start`.
 
 **XL sound model (optional):** The installer asks whether to also download the larger sound model ACE-Step 1.5 XL (4 instead of 2 billion parameters, 5.3 GB). According to the developers it sounds better; it takes about twice as long and needs more memory (16 GB RAM or 12 GB graphics memory and up). The smaller model stays the default; you can switch to XL afterwards under Gear › Sound model. Measured on an M4 with 16 GB: a 30-second song took 49 s with Standard and 99 s with XL. Not tested much yet, feedback welcome.
 
@@ -45,7 +47,38 @@ and download Meta's Demucs models (`htdemucs_ft`, best quality, 4 stems; `htdemu
 together, checked by SHA-256). They split the actual mix and need no track model. On a Mac, both run as Core ML models
 on the GPU (`macos/demucs-coreml.swift`; 4 stems about 50× and 6 stems about 9× faster than demucs.cpp; 320 MB more
 download), with the CPU as an option under Gear › Demucs. The Mac app and the Debian package ship demucs.cpp; download the models there under
-Gear › Demucs. Windows does not include Demucs yet.
+Gear › Demucs. Windows does not include Demucs yet. MP3 songs are decoded first (with acestep.cpp's `mp3-codec`, in
+the Mac app with macOS `afconvert`), so Demucs splits them as well.
+
+**Apple audio formats (Mac):** Songs, stems and the mix can be downloaded as ALAC (lossless), AAC 256 kbit/s (both
+`.m4a`) or AIFF: from the song's ⋮ menu, and in the mixer with the format choice next to "Mix ↓" (the ZIP stays WAV).
+Files the browser cannot read when uploading (ALAC, AIFF, CAF or FLAC in Chrome) are read by the server instead. Both use
+macOS `afconvert`, so they are not available on Linux or Windows; the library itself keeps WAV or MP3.
+
+**Second engine YuE2 (optional):** The installer asks whether to also build [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp)
+and download YuE2 (`YuE2-3B-Q8_0` and its VAE, 4.3 GB, checked by SHA-256). YuE2 first writes a score (ABC notation)
+and then sings it; vocals often sound more natural than with ACE-Step. The form then shows an **Engine** switch
+(ACE-Step | YuE2). With YuE2:
+
+- whole songs only: no track by track, no cover, no repaint, no Replace page;
+- YuE2 picks tempo, key and time signature itself (the library shows what it chose), so those fields are hidden;
+- the length is a maximum: YuE2 often ends the song earlier, and a short length cuts the song off;
+- without your own lyrics, ACE-Step's language model writes them first;
+- the score can be downloaded from the song's ⋮ menu (`.abc`, opens in MuseScore or abcjs);
+- it takes longer: on an M2 Pro about 3.4× the song's length (ACE-Step 1.2–2×), plus about 4 GB of memory while it runs.
+
+Add it later with `./install.command --yue2` (Linux `./arch_linux.sh --yue2`); the Mac app and the Debian package
+include yue-server and download the models under Gear › YuE2. Windows does not include YuE2 yet. Measurements and
+background: [docs/yue2.md](docs/yue2.md).
+
+**Third engine LeVo 2 (local Mac installation only):** `install.command` always builds
+[LeVo2.cpp](https://github.com/ckadirt/LeVo2.cpp) (with a Metal patch from `scripts/patches/`) and downloads LeVo 2
+Large (`LeVo2-v2-large-Q8_0`, flow and VAE, 6.3 GB, checked by SHA-256). It gives a warm, acoustic band sound (rock,
+jazz, folk) and appears as **LeVo 2** under **Engine**. Like YuE2 it makes whole songs only and hides tempo, key and
+time signature; the length is a maximum (at most 4:30, without a length 3:00). It is very slow: on an M2 Pro about 17×
+the song's length, so a 3-minute song takes about 50 minutes, and it needs about 5.5 GB of memory while it runs. Its
+license allows research, education and private use only, so the Mac app, the Debian package, Arch and Windows do not
+include it. Background and measurements: [docs/levo2.md](docs/levo2.md).
 
 ## Usage
 
@@ -98,7 +131,7 @@ The script:
 - Start: `./arch_linux.sh` (or `./start.sh`)
 - Stop: `./arch_linux.sh --stop` (or `./stop.sh`, or the “Stop servers” button in the web interface)
 - Status: `./arch_linux.sh --status`
-- Options: `--yes` (no questions), `--yay` (install packages via the AUR helper yay), `--backend [auto|rocm|hip|vulkan|cuda|cpu]`, `--lm [0.6B|1.7B|4B]`, `--xl`, `--stems`, `--xl-stems`, `--rebuild`, `--no-browser`
+- Options: `--yes` (no questions), `--yay` (install packages via the AUR helper yay), `--backend [auto|rocm|hip|vulkan|cuda|cpu]`, `--lm [0.6B|1.7B|4B]`, `--xl`, `--stems`, `--xl-stems`, `--yue2`, `--rebuild`, `--no-browser`
 
 **Multiple graphics cards:** By default the script uses the first card and prefers the dedicated one (`HIP_VISIBLE_DEVICES=0`, `DRI_PRIME=1`, `GGML_VK_VISIBLE_DEVICES=0`). If you need a different card, set the variable yourself before starting, for example `GGML_VK_VISIBLE_DEVICES=1 ./arch_linux.sh --start`. Your own values are not overwritten.
 
@@ -148,8 +181,8 @@ node --disable-warning=ExperimentalWarning backend/src/main.ts --port 8765
 | `shared/api.ts` | HTTP API types, shared by backend and frontend |
 | `runtime/` | Portable Node.js runtime (and on the Mac possibly cmake), from the installer, not in the repo |
 | `docs/guide/` | Guide with pictures (Markdown). `capture.py` takes the screenshots in `images/` from the running app (`uv run --with websockets python docs/guide/capture.py`) |
-| `engine/` | acestep.cpp model server (from the installer, not in the repo) |
-| `models/` | GGUF models (from the installer, not in the repo) |
+| `engine/` | acestep.cpp model server, demucs.cpp, optionally yue2.cpp, and LeVo2.cpp on the Mac (from the installer, not in the repo) |
+| `models/` | GGUF models, YuE2 under `models/yue2/`, LeVo 2 under `models/levo2/` (from the installer, not in the repo) |
 | `data/` | Songs, database, logs, `engine.conf` (not in the repo) |
 
 ## Development
@@ -223,6 +256,15 @@ After an update of acestep.cpp (`ACESTEP_REV` in `scripts/common.sh`) the instal
 ACE-Step 1.5 is licensed under the MIT License. The models are downloaded from
 [Hugging Face](https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF) during installation and are not part of this repository.
 Check the license and training data situation yourself before any commercial use.
+
+YuE2 (optional) is licensed under CC BY-NC 4.0 with a creator permission
+([m-a-p/YuE2-3B](https://huggingface.co/m-a-p/YuE2-3B)): individuals, creators and musicians may use and sell the
+songs they make, companies need their own license. yue2.cpp is MIT. The GGUF models come from
+[Serveurperso/YuE2-GGUF](https://huggingface.co/Serveurperso/YuE2-GGUF).
+
+LeVo 2 (local Mac installation only) and LeVo2.cpp fall under the SongGeneration license by Tencent: research,
+education and private use only, no commercial or production use. The GGUF models come from
+[ckadirt/LeVo2-GGUF](https://huggingface.co/ckadirt/LeVo2-GGUF).
 
 ## License
 

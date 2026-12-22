@@ -42,7 +42,7 @@ echo ""
 frage "  Uninstall now?" n || { echo "  Cancelled. Nothing was changed."; exit 0; }
 
 # 1. Server beenden
-for p in "$PORT" "$SYNTH_PORT" "$LM_PORT"; do
+for p in "$PORT" "$SYNTH_PORT" "$LM_PORT" "$YUE_PORT"; do
   pids=$(port_pids "$p")
   [ -n "$pids" ] && { echo "  Stopping server on port $p ..."; kill $pids 2>/dev/null; }
 done

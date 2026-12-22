@@ -2,7 +2,7 @@
 import { extname } from "node:path";
 import type { QueueInfo, Song, SongPatch } from "../../../shared/api.ts";
 import { AppError } from "../domain/errors.ts";
-import { learnRate, estimateQueue } from "../domain/queue-estimate.ts";
+import { learnRates, estimateQueue } from "../domain/queue-estimate.ts";
 import { assignLetters, cleanFileName, downloadName, nowIso, toSongDto, type FolderFilter } from "../domain/song.ts";
 import type { FolderRepository } from "../infrastructure/folder-repository.ts";
 import type { SongQuery, SongRepository } from "../infrastructure/song-repository.ts";
@@ -93,7 +93,7 @@ export class LibraryService {
     const active = this.deps.songs.active();
     const extracts = this.deps.pendingStemJobs();
     const runs = this.deps.songs.runRecords();
-    const rate = learnRate(runs.finished);
+    const rates = learnRates(runs.finished);
     const extractRuns = extracts.map((e) => ({
       id: e.song_id, status: "queued" as const, created_at: e.created_at, started_at: null, finished_at: null,
       duration: e.duration, units: e.units,
@@ -102,7 +102,7 @@ export class LibraryService {
       running: active.filter((r) => r.status === "running"),
       queued: active.filter((r) => r.status === "queued").length,
       library: await this.deps.storage.usage(),
-      estimates: rate ? estimateQueue([...runs.active, ...extractRuns], rate, nowIso()) : {},
+      estimates: estimateQueue([...runs.active, ...extractRuns], rates, nowIso()),
       stem_jobs: extracts.length,
     };
   }

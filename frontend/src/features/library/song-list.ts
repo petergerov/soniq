@@ -7,7 +7,7 @@ import type { LibraryStore } from "./library-store.ts";
 import { MoveMenu } from "./move-menu.ts";
 import type { PlayedSongs } from "./played-songs.ts";
 import { SongDrag } from "./song-drag.ts";
-import { renderSongRow } from "./song-row.ts";
+import { demucsReadable, renderSongRow } from "./song-row.ts";
 
 /** Was die Liste vom Player wissen muss. */
 export interface PlaybackState {
@@ -93,6 +93,8 @@ export class SongList {
       extractCount: this.extractCount(s),
       extractSeparator: this.separatorFor(s),
       demucs: store.demucs,
+      demucsMp3: store.demucsMp3,
+      appleAudio: store.appleAudio,
       synthCompute: store.synthCompute,
       menuOpen: s.id === this.menuOpenId,
     })).join("");
@@ -190,10 +192,10 @@ export class SongList {
     return (["demucs_ft", "demucs_6s"] as const).find((m) => this.separatorUsable(song, m)) ?? "ace";
   }
 
-  /** Demucs braucht sein Modell und einen WAV-Song, ACE-Step das Spuren-Modell. */
+  /** Demucs braucht sein Modell und einen lesbaren Song (WAV, MP3 mit Decoder), ACE-Step das Spuren-Modell. */
   private separatorUsable(song: Song, sep: Separator): boolean {
     if (sep === "ace") return this.deps.store.stemsAvailable;
-    return this.deps.store.demucs[sep as DemucsModel] && /\.wav$/i.test(song.file ?? "");
+    return this.deps.store.demucs[sep as DemucsModel] && demucsReadable(song.file, this.deps.store.demucsMp3);
   }
 
   private extractCount(song: Song): ExtractCount {

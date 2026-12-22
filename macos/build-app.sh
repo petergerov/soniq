@@ -19,6 +19,7 @@ VERSION="${VERSION:-$(sed -n 's/^  "version": "\(.*\)",$/\1/p' package.json)}"  
 MIN_MACOS="13.5"   # Node.js 24 braucht macOS 13.5
 EB="$ENGINE/build-app"   # eigener Build des Modellservers, getrennt vom normalen build/ der Installation
 DB="$DEMUCS_DIR/build-app"   # ebenso für demucs.cpp (Stem Separation)
+YB="$YUE2_DIR/build-app"   # ebenso für yue2.cpp (zweite Engine YuE2)
 SIGN_IDENTITY="${SIGN_IDENTITY:--}"
 schritt() { echo ""; echo "▸ $1"; }
 
@@ -53,6 +54,14 @@ demucs_build_portable "$DB" "-mcpu=apple-m1 -DEIGEN_USE_BLAS" -DCMAKE_OSX_DEPLOY
   > "$OUT/demucs-build.log" 2>&1 || { tail -30 "$OUT/demucs-build.log"; exit 1; }
 echo "  ok"
 
+schritt "Second engine yue2.cpp (${YUE2_REV:0:7}, portable static build)"
+# Statisch: yue2.cpp bringt ein eigenes ggml mit (GGML_MAX_NAME=128), dessen Bibliotheken dieselben Namen tragen wie
+# die von ace-server; in Frameworks würden sie sich überschreiben. Metal-Shader stecken in der Binary.
+yue2_build "$YB" -DBUILD_SHARED_LIBS=OFF -DGGML_NATIVE=OFF -DCMAKE_OSX_DEPLOYMENT_TARGET="$MIN_MACOS" \
+  > "$OUT/yue2-build.log" 2>&1 || { tail -30 "$OUT/yue2-build.log"; exit 1; }
+otool -L "$YB/yue-server" | grep -q "@rpath/" && { echo "yue-server is not static (links @rpath libraries)."; exit 1; }
+echo "  ok"
+
 schritt "Node.js $NODE_VERSION"
 entry=$(echo "$NODE_FILES" | grep "^node-v$NODE_VERSION-darwin-arm64\.")
 file=${entry%%:*}; sha=${entry##*:}
@@ -74,6 +83,7 @@ mkdir -p "$C/MacOS" "$C/Frameworks" "$C/Resources/app/scripts" "$C/Resources/app
 swiftc -O -target "arm64-apple-macos$MIN_MACOS" -o "$C/MacOS/SONIQ" macos/SONIQ/main.swift
 cp "$CACHE/node-$NODE_VERSION" "$C/MacOS/node"
 cp "$EB/ace-server" "$C/MacOS/ace-server"
+cp "$YB/yue-server" "$C/MacOS/yue-server"   # YuE2: die Gewichte lädt die App bei Bedarf nach (Einstellungen › YuE2)
 # Demucs: braucht nur Systembibliotheken (Accelerate, libc++); die Gewichte lädt die App bei Bedarf nach
 cp "$DB/demucs_mt.cpp.main" "$DB/demucs_ft_mt.cpp.main" "$C/MacOS/"
 # Demucs als Core ML (GPU); das Modell lädt die App ebenfalls bei Bedarf nach
@@ -116,7 +126,7 @@ cat > "$C/Info.plist" <<EOF
   <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSUIElement</key><true/>
   <key>LSArchitecturePriority</key><array><string>arm64</string></array>
-  <key>NSHumanReadableCopyright</key><string>SONIQ · ACE-Step 1.5 via acestep.cpp</string>
+  <key>NSHumanReadableCopyright</key><string>SONIQ · ACE-Step 1.5 via acestep.cpp · YuE2 via yue2.cpp</string>
 </dict></plist>
 EOF
 
@@ -127,6 +137,7 @@ sign() { codesign --force --timestamp=none --sign "$SIGN_IDENTITY" "$@"; }
 [ "$SIGN_IDENTITY" != "-" ] && sign() { codesign --force --timestamp --options runtime --sign "$SIGN_IDENTITY" "$@"; }
 for lib in "$C/Frameworks/"*.dylib; do sign "$lib"; done
 sign "$C/MacOS/ace-server"
+sign "$C/MacOS/yue-server"
 sign "$C/MacOS/demucs_mt.cpp.main"
 sign "$C/MacOS/demucs_ft_mt.cpp.main"
 sign "$C/MacOS/soniq-demucs"

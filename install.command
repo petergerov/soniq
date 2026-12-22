@@ -8,11 +8,15 @@
 #            --xl         zusätzlich das XL-Klangmodell laden (5,3 GB, in den Einstellungen wählbar)
 #            --stems      zusätzlich das Spuren-Modell laden (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
 #            --xl-stems   zusätzlich das XL-Spuren-Modell laden (5,3 GB, in den Einstellungen wählbar)
+#            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (4,3 GB, im Formular unter „Engine“)
 #            --no-start   App am Ende nicht starten
+#
+# Immer dabei: die dritte Engine LeVo 2 (LeVo2.cpp, 6,3 GB, im Formular unter „Engine“). Ihre Lizenz erlaubt nur
+# Forschung und private Nutzung, darum gibt es sie nur in dieser lokalen Installation, nicht in Mac-App oder Paket.
 source "$(dirname "$0")/scripts/common.sh"
 cd "$ROOT" || exit 1
 
-AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0
+AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0; YUE2=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes) AUTO=1 ;;
@@ -20,6 +24,7 @@ while [ $# -gt 0 ]; do
     --xl) XL=1 ;;
     --stems) STEMS=1 ;;
     --xl-stems) XL_STEMS=1 ;;
+    --yue2) YUE2=1 ;;
     --lm) LM_SIZE="$2"; shift ;;
   esac
   shift
@@ -109,6 +114,17 @@ fi
 XL_STEMS_FILE=$(echo "$MODEL_FILES" | grep 'xl-base' | cut -d: -f1)
 [ -f "$MODELS/$XL_STEMS_FILE" ] && XL_STEMS=1
 [ "$XL_STEMS" = 1 ] && echo "  → plus XL track model"
+# Optional: zweite Engine YuE2. Sind ihre Modelle schon da, bleibt sie (und wird bei Bedarf neu gebaut).
+yue2_models_present && YUE2=1
+if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
+  echo ""
+  echo "  YuE2 (optional second engine, 4.3 GB): writes a score first and then sings it, often more natural vocals,"
+  echo "  but takes about twice as long. Whole songs only. License: CC BY-NC 4.0 with a creator permission."
+  read -r -p "  Download YuE2 as well? [Enter = no, y = yes] " a
+  [[ "$a" =~ ^[yY] ]] && YUE2=1
+fi
+[ "$YUE2" = 1 ] && echo "  → plus YuE2"
+echo "  → plus LeVo 2 (third engine; its license allows research and private use only, no commercial use)"
 
 # Benötigte Dateien (Name:MB:SHA-256 aus common.sh): die drei festen, das gewählte Sprachmodell, auf Wunsch XL und Spuren-Modell
 FILES=$(echo "$MODEL_FILES" | grep -v 'acestep-5Hz-lm-\|xl-sft\|v15-base\|xl-base' ; echo "$MODEL_FILES" | grep "^$LM_FILE:")
@@ -127,6 +143,16 @@ done
 for e in $DEMUCS_COREML_FILES; do   # ebenso als Core ML (gezippt; entpackt etwa anderthalbmal so groß)
   IFS=: read -r f mb _ <<< "$e"
   [ -f "$MODELS/demucs/${f%.zip}/Manifest.json" ] || NEED_MB=$(( NEED_MB + mb * 5 / 2 ))
+done
+if [ "$YUE2" = 1 ]; then
+  for e in $YUE2_FILES; do
+    IFS=: read -r f mb _ <<< "$e"
+    [ -f "$YUE2_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
+  done
+fi
+for e in $LEVO2_FILES; do
+  IFS=: read -r f mb _ <<< "$e"
+  [ -f "$LEVO2_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
 done
 NEED_GB=$(( (NEED_MB + 1023) / 1024 + 3 ))   # + Build, Node.js und etwas Platz für Songs
 echo "  Download: $(( (NEED_MB + 1023) / 1024 )) GB · about $NEED_GB GB free space needed in total"
@@ -189,6 +215,26 @@ demucs_coreml_build "$DEMUCS_DIR/build" >> "$DATA/demucs-build.log" 2>&1 \
   || echo "  Demucs on the GPU (Core ML) could not be built, details in data/demucs-build.log; demucs.cpp is used instead."
 echo "  done"
 
+# --- 4c. Zweite Engine YuE2: yue2.cpp (optional) ----------------------------------
+if [ "$YUE2" = 1 ]; then
+  schritt "Second engine YuE2 yue2.cpp (${YUE2_REV:0:7})"
+  if yue2_current "$YUE2_DIR/build/yue-server"; then
+    echo "  already built"
+  else
+    echo "  building (takes a few minutes) …"
+    laeuft "$YUE_PORT" && kill $(lsof -i :"$YUE_PORT" -sTCP:LISTEN -t) 2>/dev/null   # alter Server läuft noch
+    yue2_build "$YUE2_DIR/build" > "$DATA/yue2-build.log" 2>&1 || abbruch "Building yue2.cpp failed, details in data/yue2-build.log"
+    echo "  done"
+  fi
+  engine_rpath
+fi
+
+# --- 4d. Dritte Engine LeVo 2: LeVo2.cpp mit Metal-Patch ---------------------------
+schritt "Third engine LeVo 2 LeVo2.cpp (${LEVO2_REV:0:7})"
+echo "  building if needed (takes a few minutes) …"
+levo2_build > "$DATA/levo2-build.log" 2>&1 || abbruch "Building LeVo2.cpp failed, details in data/levo2-build.log"
+echo "  done"
+
 # --- 5. Modelle -----------------------------------------------------------------
 schritt "Downloading models"
 mkdir -p "$MODELS"
@@ -210,6 +256,12 @@ done
 echo "  Demucs (stem separation):"
 demucs_models || abbruch "Downloading the Demucs models failed. Running install again resumes the download."
 demucs_coreml_models || abbruch "Downloading the Demucs Core ML model failed. Running install again resumes the download."
+if [ "$YUE2" = 1 ]; then
+  echo "  YuE2 (second engine):"
+  yue2_models || abbruch "Downloading the YuE2 models failed. Running install again resumes the download."
+fi
+echo "  LeVo 2 (third engine):"
+levo2_models || abbruch "Downloading the LeVo 2 models failed. Running install again resumes the download."
 # Der Modellserver liest die Modellliste nur beim Start: nach neuen Modellen laufende Server beenden, ON startet sie neu.
 if [ "$NEW_MODELS" = 1 ]; then
   for p in "$SYNTH_PORT" "$LM_PORT"; do laeuft "$p" && kill $(lsof -i :"$p" -sTCP:LISTEN -t) 2>/dev/null; done

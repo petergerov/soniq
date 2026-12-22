@@ -1,4 +1,4 @@
-// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Klangmodell, Spuren-Modell, Demucs, Ausgabeformat, Song-Ordner.
+// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Klangmodell, Spuren-Modell, Demucs, YuE2, LeVo 2, Ausgabeformat, Song-Ordner.
 import type { OutputFormat } from "../../../../shared/api.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";
@@ -28,6 +28,7 @@ export class SettingsDialog {
   private readonly onGetStems: () => void;
   private readonly onGetXlStems: () => void;
   private readonly onGetDemucs: () => void;
+  private readonly onGetYue2: () => void;
   /** Rechnet ein Demucs-Modell als Core ML? Sonst gibt es die Auswahl GPU/CPU nicht. */
   private demucsCoreml = false;
   /** Liegt beim Öffnen ein Spuren-Modell im Ordner? Sonst wird die Auswahl nicht gespeichert. */
@@ -42,9 +43,10 @@ export class SettingsDialog {
    * @param onGetStems fertige App: Spuren-Modell nachladen (über die Einrichtung)
    * @param onGetXlStems fertige App: XL-Spuren-Modell nachladen (über die Einrichtung)
    * @param onGetDemucs fertige App: Demucs-Modelle nachladen (über die Einrichtung)
+   * @param onGetYue2 fertige App: YuE2-Modelle nachladen (über die Einrichtung)
    */
   constructor(api: ApiClient, t: Translate, onOpen: () => void, onSaved: () => void, onGetXl: () => void, onGetStems: () => void,
-    onGetXlStems: () => void, onGetDemucs: () => void) {
+    onGetXlStems: () => void, onGetDemucs: () => void, onGetYue2: () => void) {
     this.api = api;
     this.t = t;
     this.onOpen = onOpen;
@@ -53,6 +55,11 @@ export class SettingsDialog {
     this.onGetStems = onGetStems;
     this.onGetXlStems = onGetXlStems;
     this.onGetDemucs = onGetDemucs;
+    this.onGetYue2 = onGetYue2;
+    byId("yue2Get").addEventListener("click", () => {
+      this.dialog.close();
+      this.onGetYue2();
+    });
     byId("demucsGet").addEventListener("click", () => {
       this.dialog.close();
       this.onGetDemucs();
@@ -112,6 +119,13 @@ export class SettingsDialog {
     this.demucsCoreml = Object.values(s.demucs_coreml).some(Boolean);
     byId("demucsDeviceRow").hidden = !this.demucsCoreml;
     this.f.demucs_device.value = s.demucs_device;
+    // YuE2: eingerichtet, in der fertigen App nachladbar (wenn yue-server dabei ist), sonst Hinweis auf den Installer
+    byId("yue2Field").hidden = s.packaged && !s.yue2_supported && !s.yue2_available;
+    byId("yue2State").textContent = s.yue2_available ? this.t("yue2_ok") : s.packaged ? this.t("yue2_about") : this.t("yue2_missing_install");
+    byId("yue2Get").hidden = s.yue2_available || !s.packaged || !s.yue2_supported;
+    // LeVo 2: nur in der lokalen Installation (Lizenz), nie in der fertigen App
+    byId("levo2Field").hidden = s.packaged && !s.levo2_available;
+    byId("levo2State").textContent = this.t(s.levo2_available ? "levo2_ok" : "levo2_missing_install");
     this.onOpen();
     this.dialog.showModal();
   }

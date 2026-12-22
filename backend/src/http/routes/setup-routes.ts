@@ -28,5 +28,9 @@ export function registerSetupRoutes(router: Router, setup: SetupService): void {
       requireLangHeader(ctx);
       return setup.addDemucs();
     })
+    .post("/api/setup/yue2", (ctx) => {
+      requireLangHeader(ctx);
+      return setup.addYue2();
+    })
     .post("/api/setup/cancel", () => setup.cancel());
 }

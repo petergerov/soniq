@@ -65,6 +65,19 @@ export function parseWav(data: Uint8Array): WavFile {
   throw new Error("WAV without data chunk");
 }
 
+/** Bittiefe aus dem Kopf (fmt-Chunk), ohne die Samples zu lesen; 0 bei MP3 oder unlesbarer Datei. */
+export function wavHeaderDepth(data: Uint8Array): number {
+  const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
+  const text = (pos: number) => String.fromCharCode(data[pos]!, data[pos + 1]!, data[pos + 2]!, data[pos + 3]!);
+  if (data.byteLength < 12 || text(0) !== "RIFF" || text(8) !== "WAVE") return 0;
+  for (let pos = 12; pos + 8 <= data.byteLength;) {
+    const size = view.getUint32(pos + 4, true);
+    if (text(pos) === "fmt ") return pos + 24 <= data.byteLength ? view.getUint16(pos + 22, true) : 0;
+    pos += 8 + size + (size % 2);
+  }
+  return 0;
+}
+
 /** Länge in Sekunden aus dem Kopf, ohne die Samples zu lesen; 0 bei MP3 oder unlesbarer Datei. */
 export function wavSeconds(data: Uint8Array): number {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength);

@@ -18,6 +18,7 @@
 #   --xl                   Zusätzlich das XL-Klangmodell herunterladen (5,3 GB)
 #   --stems                Zusätzlich das Spuren-Modell herunterladen (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
 #   --xl-stems             Zusätzlich das XL-Spuren-Modell herunterladen (5,3 GB, in den Einstellungen wählbar)
+#   --yue2                 Zusätzlich die zweite Engine YuE2 bauen und herunterladen (4,3 GB, nur ganze Songs)
 #   --no-browser           Browser beim Start nicht automatisch öffnen
 #   --help, -h             Diese Hilfe anzeigen
 
@@ -33,6 +34,7 @@ LM_SIZE=""
 XL=0
 STEMS=0
 XL_STEMS=0
+YUE2=0
 REBUILD=0
 BACKEND="auto"
 OPEN_BROWSER=1
@@ -53,6 +55,7 @@ while [ $# -gt 0 ]; do
     --xl) XL=1 ;;
     --stems) STEMS=1 ;;
     --xl-stems) XL_STEMS=1 ;;
+    --yue2) YUE2=1 ;;
     --no-browser) OPEN_BROWSER=0 ;;
     --help|-h)
       echo "SONIQ – Arch Linux Setup & Launcher"
@@ -74,6 +77,7 @@ while [ $# -gt 0 ]; do
       echo "  --lm [0.6B|1.7B|4B]    Force language model size"
       echo "  --xl                   Also download the XL sound model"
       echo "  --stems                Also download the track model (track by track, extract, replace)"
+      echo "  --yue2                 Also build and download the second engine YuE2 (4.3 GB, whole songs only)"
       echo "  --no-browser           Do not open the browser automatically"
       echo "  --help, -h             Show help"
       exit 0
@@ -125,7 +129,7 @@ oeffne_browser() {
 stoppe_server() {
   schritt "Stopping servers"
   local found=0
-  for P in "$PORT" "$SYNTH_PORT" "$LM_PORT"; do
+  for P in "$PORT" "$SYNTH_PORT" "$LM_PORT" "$YUE_PORT"; do
     local pids
     pids=$(port_pids "$P")
     if [ -n "$pids" ]; then
@@ -135,7 +139,7 @@ stoppe_server() {
     fi
   done
   sleep 1
-  for P in "$PORT" "$SYNTH_PORT" "$LM_PORT"; do
+  for P in "$PORT" "$SYNTH_PORT" "$LM_PORT" "$YUE_PORT"; do
     local pids
     pids=$(port_pids "$P")
     if [ -n "$pids" ]; then
@@ -169,6 +173,13 @@ zeige_status() {
       echo "  ✓ Language model server (CPU) running on port $LM_PORT"
     else
       echo "  ✗ Language model server not running (port $LM_PORT free)"
+    fi
+  fi
+  if [ -x "$YUE2_DIR/build/yue-server" ] && yue2_models_present; then
+    if laeuft "$YUE_PORT"; then
+      echo "  ✓ YuE2 server running on port $YUE_PORT"
+    else
+      echo "  ✗ YuE2 server not running (port $YUE_PORT free)"
     fi
   fi
 }
@@ -233,6 +244,22 @@ starte_server() {
         "${SYNTH_ARGS[@]}" > "$DATA/ace-server.log" 2>&1 &
     fi
     disown 2>/dev/null || true
+  fi
+
+  # 2b. Zweite Engine YuE2: nur, wenn gebaut und ihre Modelle da sind (--yue2)
+  if [ -x "$YUE2_DIR/build/yue-server" ] && yue2_models_present; then
+    if laeuft "$YUE_PORT"; then
+      echo "  YuE2 server is already running (port $YUE_PORT)."
+    else
+      echo "  Starting YuE2 server..."
+      yue2_args
+      if command -v setsid >/dev/null 2>&1; then
+        setsid "$YUE2_DIR/build/yue-server" "${YUE2_ARGS[@]}" > "$DATA/yue2-server.log" 2>&1 &
+      else
+        nohup "$YUE2_DIR/build/yue-server" "${YUE2_ARGS[@]}" > "$DATA/yue2-server.log" 2>&1 &
+      fi
+      disown 2>/dev/null || true
+    fi
   fi
 
   # 3. Web-App
@@ -584,6 +611,33 @@ installiere() {
   demucs_build -DUSE_OPENBLAS=OFF > "$DATA/demucs-build.log" 2>&1 || abbruch "Building demucs.cpp failed. Details in data/demucs-build.log"
   echo "  ✓ demucs.cpp ready."
 
+  # Zweite Engine YuE2 (optional): yue2.cpp mit demselben Backend wie acestep.cpp. Sind ihre Modelle schon da, bleibt sie.
+  yue2_models_present && YUE2=1
+  if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
+    echo ""
+    echo "  YuE2 (optional second engine, 4.3 GB): writes a score first and then sings it, often more natural vocals,"
+    echo "  but takes about twice as long. Whole songs only. License: CC BY-NC 4.0 with a creator permission."
+    read -r -p "  Build and download YuE2 as well? [Enter = no, y = yes]: " a
+    [[ "$a" =~ ^[jJyY] ]] && YUE2=1
+  fi
+  if [ "$YUE2" = 1 ]; then
+    echo "  Second engine YuE2 yue2.cpp (${YUE2_REV:0:7}, backend: $CHOSEN_BACKEND) ..."
+    local YUE2_FLAGS=()
+    case "$CHOSEN_BACKEND" in
+      rocm) YUE2_FLAGS=(-DGGML_HIP=ON); [ -n "$AMD_GFX" ] && YUE2_FLAGS+=(-DAMDGPU_TARGETS="$AMD_GFX") ;;
+      cuda) YUE2_FLAGS=(-DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=native) ;;
+      vulkan) YUE2_FLAGS=(-DGGML_VULKAN=ON) ;;
+      *) YUE2_FLAGS=(-DGGML_CPU_ALL_VARIANTS=ON) ;;
+    esac
+    [ "$REBUILD" = 1 ] && rm -rf "$YUE2_DIR/build"
+    if ! yue2_current "$YUE2_DIR/build/yue-server"; then
+      for P in $(port_pids "$YUE_PORT"); do kill "$P" 2>/dev/null || true; done   # alter Server läuft noch
+    fi
+    yue2_build "$YUE2_DIR/build" "${YUE2_FLAGS[@]}" > "$DATA/yue2-build.log" 2>&1 \
+      || abbruch "Building yue2.cpp failed. Details in data/yue2-build.log"
+    echo "  ✓ yue2.cpp ready."
+  fi
+
   # 6. Modellgröße wählen
   schritt "6. Choosing the model size"
   local EMPF="1.7B"
@@ -661,6 +715,12 @@ installiere() {
     IFS=: read -r f mb _ <<< "$e"
     [ -f "$MODELS/demucs/$f" ] || NEED_MB=$(( NEED_MB + mb ))
   done
+  if [ "$YUE2" = 1 ]; then
+    for e in $YUE2_FILES; do
+      IFS=: read -r f mb _ <<< "$e"
+      [ -f "$YUE2_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
+    done
+  fi
   local NEED_GB=$(( (NEED_MB + 1023) / 1024 + 3 ))
   echo "  Download: $(( (NEED_MB + 1023) / 1024 )) GB · about $NEED_GB GB free space needed"
   [ "$FREE_GB" -ge "$NEED_GB" ] || abbruch "Not enough disk space: $FREE_GB GB free, $NEED_GB GB needed."
@@ -686,6 +746,10 @@ installiere() {
   done
   echo "  Demucs (stem separation):"
   demucs_models || abbruch "Downloading the Demucs models failed. Running the script again resumes the download."
+  if [ "$YUE2" = 1 ]; then
+    echo "  YuE2 (second engine):"
+    yue2_models || abbruch "Downloading the YuE2 models failed. Running the script again resumes the download."
+  fi
 
   # 8. Selbsttest & Konfiguration speichern
   schritt "8. Graphics self-test and configuration"

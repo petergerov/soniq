@@ -25,6 +25,10 @@ export class LibraryStore {
   stemsAvailable = true;
   /** Demucs-Modelle installiert (Stem Separation) */
   demucs: Record<DemucsModel, boolean> = { demucs_ft: false, demucs_6s: false };
+  /** Demucs trennt auch MP3-Songs */
+  demucsMp3 = false;
+  /** macOS: Herunterladen als ALAC, AAC, AIFF */
+  appleAudio = false;
   /** Synth-Backend: CPU oder GPU (Stem Separation) */
   synthCompute: SynthCompute = { mode: "unknown", device: "", kind: "" };
   currentFolder: FolderView = storage.get("folder") ?? "";

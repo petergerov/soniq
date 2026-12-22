@@ -1,11 +1,13 @@
 // Startet und stoppt den Modellserver (acestep.cpp) für die fertige App. Bei Installationen aus dem
 // Projektordner machen das die Skripte start/stop, dort wird diese Klasse nicht benutzt.
 // Modus "split": zusätzlich ein Sprachmodell-Server auf der CPU (für Grafikchips, auf denen es falsch rechnet).
+// Liegen yue-server und die YuE2-Modelle bereit, startet daneben die zweite Engine (ein Fehler dort stoppt ACE nicht).
 import { spawn, type ChildProcess } from "node:child_process";
 import { openSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { EngineConf, EngineMode } from "./engine-conf.ts";
+import type { Yue2Install } from "./yue2-install.ts";
 
 export interface EngineSupervisorDeps {
   bin: string;
@@ -14,6 +16,9 @@ export interface EngineSupervisorDeps {
   synthPort: number;
   lmPort: number;
   engineConf: EngineConf;
+  /** Zweite Engine YuE2 (yue-server und Modelle) */
+  yue2: Yue2Install;
+  yuePort: number;
   log: (message: string) => void;
 }
 
@@ -39,25 +44,41 @@ function tail(path: string, lines = 8): string {
 export class EngineSupervisor {
   private readonly deps: EngineSupervisorDeps;
   private children: ChildProcess[] = [];
+  private yue2Child: ChildProcess | undefined;
 
   constructor(deps: EngineSupervisorDeps) {
     this.deps = deps;
     // Letzte Sicherung: beim Beenden des Servers keine Modellserver zurücklassen
-    process.once("exit", () => this.children.forEach((c) => c.kill()));
+    process.once("exit", () => [...this.children, this.yue2Child].forEach((c) => c?.kill()));
   }
 
   /** Startet die Server für den Modus (laufende eigene werden vorher beendet) und wartet, bis sie antworten. */
   async start(mode: EngineMode): Promise<void> {
     await this.stop();
     const { synthPort, lmPort } = this.deps;
-    await this.launch(synthPort, "ace-server.log", [], true);
+    const track = (child: ChildProcess) => { this.children.push(child); };
+    await this.launch(this.deps.bin, synthPort, "ace-server.log", this.aceArgs(synthPort, [], true), track);
     // --device gibt es seit acestep.cpp 6013134; App und Debian-Paket bringen ihren Build in ACESTEP_REV mit
-    if (mode === "split") await this.launch(lmPort, "ace-lm.log", ["--device", "CPU"], false);
+    if (mode === "split") await this.launch(this.deps.bin, lmPort, "ace-lm.log", this.aceArgs(lmPort, ["--device", "CPU"], false), track);
+    await this.startYue2();
+  }
+
+  /** yue-server starten, wenn Programm und Modelle da sind und er nicht schon läuft (z. B. nach dem Laden der Modelle). */
+  async startYue2(): Promise<void> {
+    const { yue2, yuePort, log } = this.deps;
+    if (!yue2.supported() || !yue2.available()) return;
+    if (this.yue2Child && this.yue2Child.exitCode === null && this.yue2Child.signalCode === null) return;
+    try {
+      await this.launch(yue2.bin, yuePort, "yue-server.log", yue2.args(yuePort), (child) => { this.yue2Child = child; });
+    } catch (e) {
+      log(`YuE2 server could not be started: ${(e as Error).message}`);
+    }
   }
 
   async stop(): Promise<void> {
-    const children = this.children;
+    const children = [...this.children, ...(this.yue2Child ? [this.yue2Child] : [])];
     this.children = [];
+    this.yue2Child = undefined;
     await Promise.all(children.map(async (child) => {
       if (child.exitCode !== null || child.signalCode !== null) return;
       const exited = new Promise((resolve) => child.once("exit", resolve));
@@ -68,7 +89,22 @@ export class EngineSupervisor {
     }));
   }
 
-  private async launch(port: number, logName: string, extraArgs: string[], synth: boolean): Promise<void> {
+  /** Argumente für ace-server. Synth: --keep-loaded auf macOS (unified memory), damit Stem Separation Modelle nicht jedes Mal neu lädt */
+  private aceArgs(port: number, extraArgs: string[], synth: boolean): string[] {
+    const args = ["--host", "127.0.0.1", "--port", String(port), "--models", this.deps.modelsDir, "--max-batch", "1", ...extraArgs];
+    if (synth) {
+      const conf = this.deps.engineConf.get();
+      if (conf.keepLoaded ?? process.platform === "darwin") args.push("--keep-loaded");
+      if (conf.vaeChunk) args.push("--vae-chunk", conf.vaeChunk);
+    }
+    return args;
+  }
+
+  /**
+   * Startet einen Server und wartet, bis er antwortet. `track` merkt sich den Prozess sofort, damit stop() ihn auch
+   * beendet, wenn er nicht rechtzeitig antwortet. Läuft auf dem Port schon einer, bleibt er.
+   */
+  private async launch(bin: string, port: number, logName: string, args: string[], track: (child: ChildProcess) => void): Promise<void> {
     if (await healthy(port)) {
       // z. B. von einem abgestürzten Vorgänger übrig: weiterverwenden statt am belegten Port zu scheitern
       this.deps.log(`Model server on port ${port} is already running, using it`);
@@ -76,15 +112,8 @@ export class EngineSupervisor {
     }
     const logPath = join(this.deps.dataDir, logName);
     const out = openSync(logPath, "a");
-    // Synth: --keep-loaded auf macOS (unified memory), damit Stem Separation Modelle nicht jedes Mal neu lädt
-    const args = ["--host", "127.0.0.1", "--port", String(port), "--models", this.deps.modelsDir, "--max-batch", "1", ...extraArgs];
-    if (synth) {
-      const conf = this.deps.engineConf.get();
-      if (conf.keepLoaded ?? process.platform === "darwin") args.push("--keep-loaded");
-      if (conf.vaeChunk) args.push("--vae-chunk", conf.vaeChunk);
-    }
-    const child = spawn(this.deps.bin, args, { stdio: ["ignore", out, out] });
-    this.children.push(child);
+    const child = spawn(bin, args, { stdio: ["ignore", out, out] });
+    track(child);
     let failure: Error | undefined;
     child.once("error", (e) => { failure = e; });
     child.once("exit", (code) => { failure ??= new Error(`model server exited (${code ?? "signal"})`); });

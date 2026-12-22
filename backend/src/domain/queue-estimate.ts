@@ -1,5 +1,6 @@
 // Schätzt, wann wartende und laufende Songs fertig sind. Grundlage: Sekunden Rechenzeit je Sekunde Musik
-// aus den letzten fertigen Songs (Median, robust gegen Ausreißer). Reine Funktionen, die Zeit kommt von außen.
+// aus den letzten fertigen Songs (Median, robust gegen Ausreißer), je Engine getrennt (YuE2 rechnet etwa doppelt so
+// lange wie ACE-Step). Reine Funktionen, die Zeit kommt von außen.
 
 export interface RunRecord {
   id: string;
@@ -11,6 +12,8 @@ export interface RunRecord {
   duration: number;
   /** Durchläufe des Klangmodells: 1 für einen ganzen Song, die Zahl der Spuren bei "Spur für Spur" */
   units?: number | null;
+  /** Engine ("ace", "yue2"); fehlt = ACE-Step */
+  engine?: string | null;
 }
 
 export interface RunRate {
@@ -53,11 +56,30 @@ export function learnRate(finished: readonly RunRecord[]): RunRate | null {
   return { rate: median(rates.slice(-MAX_SAMPLES)), typicalDuration: median(durations.slice(-MAX_SAMPLES)) };
 }
 
-/** Sekunden bis „fertig“ je Song. `active` in Abarbeitungsreihenfolge (der laufende zuerst). */
-export function estimateQueue(active: readonly RunRecord[], rate: RunRate, now: string): Record<string, number> {
+/** Rechenzeit je Engine lernen (siehe learnRate). */
+export function learnRates(finished: readonly RunRecord[]): Map<string, RunRate> {
+  const rates = new Map<string, RunRate>();
+  for (const engine of new Set(finished.map(engineOf))) {
+    const rate = learnRate(finished.filter((r) => engineOf(r) === engine));
+    if (rate) rates.set(engine, rate);
+  }
+  return rates;
+}
+
+export function engineOf(r: RunRecord): string {
+  return r.engine || "ace";
+}
+
+/**
+ * Sekunden bis „fertig“ je Song. `active` in Abarbeitungsreihenfolge (der laufende zuerst). Ohne Erfahrungswert
+ * für die Engine eines Songs endet die Schätzung dort: alles dahinter wäre geraten.
+ */
+export function estimateQueue(active: readonly RunRecord[], rates: ReadonlyMap<string, RunRate>, now: string): Record<string, number> {
   const out: Record<string, number> = {};
   let ahead = 0;
   for (const r of active) {
+    const rate = rates.get(engineOf(r));
+    if (!rate) break;
     const total = rate.rate * (r.duration > 0 ? r.duration : rate.typicalDuration) * (r.units || 1);
     const elapsed = r.status === "running" && r.started_at ? Math.max(0, seconds(r.started_at, now)) : 0;
     ahead += Math.max(0, total - elapsed);

@@ -49,6 +49,27 @@ ggml-model-htdemucs_ft_drums-4s-f16.bin:84:cda268755cc80deb5f4616a99f9d09f26bc5c
 ggml-model-htdemucs_ft_bass-4s-f16.bin:84:e6ded215aa15fb4eff7a37f3a51fd596ee17c94ae0ddb7ef3f2f6ecf8b86cdb5
 ggml-model-htdemucs_ft_other-4s-f16.bin:84:cbc315571584d512e7853c9d40a499182393a7f4155cb8723a9040a685c2435b
 ggml-model-htdemucs_ft_vocals-4s-f16.bin:84:19186500a45a551a034d96e9500415ebe73c8bd570bf55337ddc8cc8f53a9120"
+# Zweite Engine YuE2 (optional): yue2.cpp (MIT, feste Revision, vom Autor von acestep.cpp) mit eigenem Server auf
+# YUE_PORT. Gewichte unter CC BY-NC 4.0 mit Erlaubnis für Kreative (m-a-p/YuE2-3B): Privatleute und Musiker dürfen die
+# Songs verwerten, Firmen brauchen eine Lizenz. Modelle im Modellordner unter yue2/. Datei:Größe in MB:SHA-256.
+YUE2_REPO="https://github.com/ServeurpersoCom/yue2.cpp"
+YUE2_REV="9887792c0d7af899b25719e2dbc8d770532eba89"
+YUE2_DIR="$ROOT/engine/yue2.cpp"
+YUE2_HF="https://huggingface.co/Serveurperso/YuE2-GGUF/resolve/e630f2b8f6aedf8254c3186438633c1b5eeaf80a"
+YUE2_FILES="YuE2-3B-Q8_0.gguf:3810:41121ce97786d7795a325bcf123ca196956c03bb252c9e75384cfc1f2fc19e6b
+YuE2-Vae-F32.gguf:530:93e49dfb1970e89ad64cacb17cf13b5d05f6bb30ef7ed3adae3050bcb728638a"
+YUE_PORT=8087
+# Dritte Engine LeVo 2: LeVo2.cpp (ggml, feste Revision) als Kommandozeilen-Programme ohne Server, mit dem
+# Metal-Patch aus scripts/patches. Gewichte (Tencent SongGeneration 2, Large) nur für Wissenschaft, Forschung und
+# Lehre, keine kommerzielle oder produktive Nutzung: darum nur in der lokalen Installation (install.command), nicht in
+# der Mac-App und nicht im Debian-Paket. Modelle im Modellordner unter levo2/. Datei:Größe in MB:SHA-256.
+LEVO2_REPO="https://github.com/ckadirt/LeVo2.cpp"
+LEVO2_REV="cfd1635beb5ab400b1c8780a7cfd8eb0629bcafe"
+LEVO2_DIR="$ROOT/engine/levo2.cpp"
+LEVO2_HF="https://huggingface.co/ckadirt/LeVo2-GGUF/resolve/9d7b5746fdc74fdc80f85295e7b6c783be3703da"
+LEVO2_FILES="LeVo2-v2-large-Q8_0.gguf:5311:0b17c5d662d99de8e9de0607e1bc779c30e87389b922683217a128678fa7656f
+LeVo2-v2-flow-Q8_0.gguf:836:9e27b8d060edd8b57b8c3033b14260de5cfa08cde8e3c58532a3ce439bfced3a
+LeVo2-v2-vae-F16.gguf:169:23e5b11558ae332fbe216d9a06775884469fcbf32236c26ab52defa18c5c8398"
 SERVER_ENTRY="$ROOT/backend/src/main.ts"
 NODE_FLAGS="--disable-warning=ExperimentalWarning"
 
@@ -200,6 +221,137 @@ demucs_coreml_models() {
   done
 }
 
+# --- YuE2 -----------------------------------------------------------------------
+YUE2_MODELS="$MODELS/yue2"
+
+# yue2.cpp auf YUE2_REV bringen (Klon, Checkout, Submodule).
+yue2_checkout() {
+  if [ ! -d "$YUE2_DIR/.git" ]; then
+    mkdir -p "$(dirname "$YUE2_DIR")" && git clone --quiet "$YUE2_REPO" "$YUE2_DIR" || return 1
+  fi
+  ( cd "$YUE2_DIR" \
+    && { git cat-file -e "$YUE2_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
+    && git checkout --quiet "$YUE2_REV" \
+    && git submodule update --init --recursive --quiet )
+}
+
+# Zeigt yue-server ($1) die Version YUE2_REV? (--help endet mit Code 1, darum erst einsammeln)
+yue2_current() {
+  local v
+  v=$("$1" --help 2>&1 | head -1) || true
+  [[ "$v" == *"${YUE2_REV:0:7}"* ]]
+}
+
+# yue-server nach <Build-Ordner> bauen, sofern dort nicht schon YUE2_REV liegt. [cmake-Optionen, z. B. -DGGML_VULKAN=ON]
+# Auf dem Mac schaltet ggml Metal und Accelerate von selbst ein. Ausgabe nach stdout/stderr.
+yue2_build() {
+  local B="$1"
+  shift
+  yue2_current "$B/yue-server" && return 0
+  yue2_checkout || return 1
+  rm -rf "$B"
+  cmake -S "$YUE2_DIR" -B "$B" -DCMAKE_BUILD_TYPE=Release "$@" \
+    && cmake --build "$B" --config Release --target yue-server -j "$(getconf _NPROCESSORS_ONLN)"
+}
+
+# Liegen alle YuE2-Modelle im Modellordner?
+yue2_models_present() {
+  local e f
+  for e in $YUE2_FILES; do
+    IFS=: read -r f _ _ <<< "$e"
+    [ -f "$YUE2_MODELS/$f" ] || return 1
+  done
+}
+
+# YuE2-Modelle nach $MODELS/yue2 laden und per SHA-256 prüfen (vorhandene bleiben). Rückgabe 1 bei Fehler.
+yue2_models() {
+  local e f sha
+  mkdir -p "$YUE2_MODELS"
+  for e in $YUE2_FILES; do
+    IFS=: read -r f _ sha <<< "$e"
+    if [ -f "$YUE2_MODELS/$f" ]; then echo "  ✓ $f"; continue; fi
+    echo "  ↓ $f"
+    curl -L --fail -C - --progress-bar -o "$YUE2_MODELS/$f.part" "$YUE2_HF/$f" || return 1
+    if [ "$(sha256_of "$YUE2_MODELS/$f.part")" != "$sha" ]; then
+      rm -f "$YUE2_MODELS/$f.part"
+      echo "  Checksum of $f does not match, file deleted."
+      return 1
+    fi
+    mv "$YUE2_MODELS/$f.part" "$YUE2_MODELS/$f"
+  done
+}
+
+# Argumente für yue-server ins Array YUE2_ARGS (Pfade mit Leerzeichen bleiben ganz): Adresse, Port, die beiden
+# Modelle. Ohne --keep-loaded wechseln sich die Hälften des Modells und der Decoder im Speicher ab; zwischen zwei
+# Songs belegt YuE2 so kaum etwas.
+yue2_args() {
+  local model vae
+  model=$(echo "$YUE2_FILES" | sed -n '1s/:.*//p')
+  vae=$(echo "$YUE2_FILES" | sed -n '2s/:.*//p')
+  YUE2_ARGS=(--host 127.0.0.1 --port "$YUE_PORT" --model "$YUE2_MODELS/$model" --vae "$YUE2_MODELS/$vae")
+}
+
+# --- LeVo 2 ---------------------------------------------------------------------
+LEVO2_MODELS="$MODELS/levo2"
+LEVO2_PATCH="$ROOT/scripts/patches/levo2-metal-causal-mask.patch"
+LEVO2_BUILD="$LEVO2_DIR/build"
+
+# Stempel des Builds: Revision und Patch. Ändert sich eins davon, baut levo2_build neu.
+levo2_stamp() {
+  echo "$LEVO2_REV $(sha256_of "$LEVO2_PATCH")"
+}
+
+# levo-cli und levo-render nach $LEVO2_BUILD/bin bauen (statisch, Metal-Bibliothek eingebettet), sofern dort nicht
+# schon dieselbe Revision mit demselben Patch liegt. [cmake-Optionen] Ausgabe nach stdout/stderr.
+# Metal kennt DIAG_MASK_INF nicht: der Patch gibt soft_max_ext stattdessen eine kausale Maske (auf der CPU bitgleich).
+levo2_build() {
+  local B="$LEVO2_BUILD"
+  if [ -x "$B/bin/levo-cli" ] && [ -x "$B/bin/levo-render" ] && [ "$(cat "$B/.soniq-stamp" 2>/dev/null)" = "$(levo2_stamp)" ]; then
+    return 0
+  fi
+  if [ ! -d "$LEVO2_DIR/.git" ]; then
+    mkdir -p "$(dirname "$LEVO2_DIR")" && git clone --quiet "$LEVO2_REPO" "$LEVO2_DIR" || return 1
+  fi
+  # Quellen auf LEVO2_REV zurücksetzen (nur im geklonten LeVo2.cpp, dort ändert nur dieser Patch etwas), dann patchen
+  ( cd "$LEVO2_DIR" \
+    && git checkout --quiet -- . && git clean -fdq src \
+    && { git cat-file -e "$LEVO2_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
+    && git checkout --quiet "$LEVO2_REV" \
+    && git submodule update --init --recursive --quiet \
+    && git apply "$LEVO2_PATCH" ) || return 1
+  rm -rf "$B"
+  cmake -S "$LEVO2_DIR" -B "$B" -DCMAKE_BUILD_TYPE=Release -DLEVO_BUILD_TESTS=OFF -DBUILD_SHARED_LIBS=OFF "$@" \
+    && cmake --build "$B" --config Release --target levo-cli levo-render -j "$(getconf _NPROCESSORS_ONLN)" \
+    && levo2_stamp > "$B/.soniq-stamp"
+}
+
+# Liegen alle LeVo-2-Modelle im Modellordner?
+levo2_models_present() {
+  local e f
+  for e in $LEVO2_FILES; do
+    IFS=: read -r f _ _ <<< "$e"
+    [ -f "$LEVO2_MODELS/$f" ] || return 1
+  done
+}
+
+# LeVo-2-Modelle nach $MODELS/levo2 laden und per SHA-256 prüfen (vorhandene bleiben). Rückgabe 1 bei Fehler.
+levo2_models() {
+  local e f sha
+  mkdir -p "$LEVO2_MODELS"
+  for e in $LEVO2_FILES; do
+    IFS=: read -r f _ sha <<< "$e"
+    if [ -f "$LEVO2_MODELS/$f" ]; then echo "  ✓ $f"; continue; fi
+    echo "  ↓ $f"
+    curl -L --fail -C - --progress-bar -o "$LEVO2_MODELS/$f.part" "$LEVO2_HF/$f" || return 1
+    if [ "$(sha256_of "$LEVO2_MODELS/$f.part")" != "$sha" ]; then
+      rm -f "$LEVO2_MODELS/$f.part"
+      echo "  Checksum of $f does not match, file deleted."
+      return 1
+    fi
+    mv "$LEVO2_MODELS/$f.part" "$LEVO2_MODELS/$f"
+  done
+}
+
 # SHA-256 einer Datei (macOS: shasum, Linux: sha256sum)
 sha256_of() {
   if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1; else shasum -a 256 "$1" | cut -d' ' -f1; fi
@@ -211,15 +363,17 @@ sha256_of() {
 engine_rpath() {
   [ "$(uname)" = "Darwin" ] || return 0
   command -v install_name_tool >/dev/null 2>&1 || return 0
-  local dir="$ENGINE/build" f
-  [ -d "$dir" ] || return 0
-  for f in "$dir"/*; do
-    [ -f "$f" ] || continue
-    file "$f" 2>/dev/null | grep -q "Mach-O" || continue
-    otool -L "$f" 2>/dev/null | grep -q "@rpath/" || continue
-    otool -l "$f" 2>/dev/null | grep -q "@loader_path" && continue
-    install_name_tool -add_rpath "@loader_path" "$f" || continue
-    codesign --force --sign - "$f" >/dev/null 2>&1 || true
+  local dir f
+  for dir in "$ENGINE/build" "$YUE2_DIR/build"; do   # acestep.cpp und YuE2 (yue2.cpp)
+    [ -d "$dir" ] || continue
+    for f in "$dir"/*; do
+      [ -f "$f" ] || continue
+      file "$f" 2>/dev/null | grep -q "Mach-O" || continue
+      otool -L "$f" 2>/dev/null | grep -q "@rpath/" || continue
+      otool -l "$f" 2>/dev/null | grep -q "@loader_path" && continue
+      install_name_tool -add_rpath "@loader_path" "$f" || continue
+      codesign --force --sign - "$f" >/dev/null 2>&1 || true
+    done
   done
 }
 

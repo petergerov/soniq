@@ -57,7 +57,7 @@
       <span class="lbl" title="Einen vorhandenen Song als Ausgangspunkt: Tempo und Stil für einen neuen Song übernehmen oder ihn in neuem Stil covern." data-i18n-title="analyze_tip" data-i18n="analyze">Song als Vorlage</span>
       <div id="dropzone" class="dropzone" tabindex="0" role="button"
            aria-label="Song hochladen" data-i18n-aria="drop_aria">
-        <input id="fileInput" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg" hidden>
+        <input id="fileInput" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.aif,.aiff,.aifc,.caf" hidden>
         <svg class="dz-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
         <span class="dz-text">
           <span class="dz-hint" data-i18n="drop_title">Song hierher ziehen oder klicken</span>
@@ -71,6 +71,16 @@
       <button type="button" id="similarBtn" class="sek rand similar" hidden title="Tempo, Tonart, Länge und Beschreibung der Analyse bleiben, der Stil wird neu gewürfelt" data-i18n-title="similar_tip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg><span data-i18n="similar">Ähnlich, aber anders</span></button>
     </div>
     <form id="genForm">
+      <div id="engineBox" class="field engine" hidden><span class="lbl" title="ACE-Step: schnell, alle Funktionen (Spur für Spur, Cover, Tempo und Tonart wählbar). YuE2: schreibt erst eine Partitur und singt sie dann, oft natürlicher, rechnet aber etwa doppelt so lange; Tempo, Tonart und Takt wählt es selbst. LeVo 2: warmer, akustischer Band-Klang, rechnet aber sehr lange (etwa 17-mal die Songlänge); nur für Forschung und private Nutzung." data-i18n-title="engine_tip" data-i18n="engine">Engine</span>
+        <div class="seg" role="group" aria-label="Engine" data-i18n-aria="engine">
+          <button type="button" class="sek" data-engine="ace" aria-pressed="true">ACE-Step</button>
+          <button type="button" class="sek" data-engine="yue2" aria-pressed="false" hidden>YuE2</button>
+          <button type="button" class="sek" data-engine="levo2" aria-pressed="false" hidden>LeVo 2</button>
+        </div>
+        <span class="small" hidden data-engine-hint="yue2" data-i18n="engine_yue2_hint">YuE2 wählt Tempo, Tonart und Takt selbst und beendet den Song oft vor der eingestellten Länge.</span>
+        <span class="small" hidden data-engine-hint="levo2" data-i18n="engine_levo2_hint">LeVo 2 rechnet etwa 17-mal so lange, wie der Song dauert (3 Minuten ≈ 50 Minuten), und beendet ihn oft vor der eingestellten Länge (höchstens 4:30). Lizenz: nur Forschung und private Nutzung.</span>
+      </div>
+
       <div id="lyricsBox" class="field vocals"><span class="lbl" title="Instrumental: ohne Gesang. Song: mit Gesang; Sprache und Stimme sind wählbar, die Lyrics schreibst du oder das Modell." data-i18n-title="vocals_tip" data-i18n="vocals">Komposition</span>
         <div class="seg" role="group" aria-label="Komposition" data-i18n-aria="vocals">
           <button type="button" class="sek" data-vocals="instrumental" aria-pressed="true" data-i18n="instrumental">Instrumental</button>
@@ -171,7 +181,7 @@
         </div>
       </div>
 
-      <div class="field"><span class="lbl" title="Ganz links = Auto: Das Modell wählt das Tempo." data-i18n-title="bpm_tip">BPM</span>
+      <div class="field" id="bpmBox"><span class="lbl" title="Ganz links = Auto: Das Modell wählt das Tempo." data-i18n-title="bpm_tip">BPM</span>
         <div class="slider" data-fmt="bpm">
           <div class="fill"></div><div class="knob"><span></span></div>
           <input name="bpm" type="range" min="50" max="200" step="1" value="50" aria-label="BPM">
@@ -180,20 +190,20 @@
 
       <details id="advBox">
         <summary data-i18n="advanced">Erweitert</summary>
-        <div class="field adv"><span class="lbl" title="Diffusionsschritte der Klangerzeugung. Mehr = langsamer, ab etwa 50 kaum noch hörbar besser (Modell-Vorgabe: 50)." data-i18n-title="iterations_tip" data-i18n="iterations">Iterationen</span>
+        <div class="field adv" id="stepsBox"><span class="lbl" title="Diffusionsschritte der Klangerzeugung. Mehr = langsamer, ab etwa 50 kaum noch hörbar besser (Modell-Vorgabe: 50)." data-i18n-title="iterations_tip" data-i18n="iterations">Iterationen</span>
           <div class="slider" data-fmt="int">
             <div class="fill"></div><div class="knob"><span></span></div>
             <input name="inference_steps" type="range" min="10" max="100" step="5" value="50" aria-label="Iterationen" data-i18n-aria="iterations">
           </div>
         </div>
-        <div class="field adv"><span class="lbl" title="Wie mutig das Sprachmodell den Song plant. Niedriger = vorhersehbar, höher = abwechslungsreicher, zu hoch = zerfahren (Modell-Vorgabe: 0.85)." data-i18n-title="variance_tip" data-i18n="variance">Varianz</span>
+        <div class="field adv" id="varianceBox"><span class="lbl" title="Wie mutig das Sprachmodell den Song plant. Niedriger = vorhersehbar, höher = abwechslungsreicher, zu hoch = zerfahren (Modell-Vorgabe: 0.85)." data-i18n-title="variance_tip" data-i18n="variance">Varianz</span>
           <div class="slider" data-fmt="temp">
             <div class="fill"></div><div class="knob"><span></span></div>
             <input name="lm_temperature" type="range" min="0.3" max="1.5" step="0.05" value="1" aria-label="Varianz" data-i18n-aria="variance">
           </div>
         </div>
         <div class="grid">
-          <label class="field"><span class="lbl" title="Tonart des Songs. Auto: das Modell wählt." data-i18n-title="key_tip" data-i18n="key">Tonart</span>
+          <label class="field" id="keyBox"><span class="lbl" title="Tonart des Songs. Auto: das Modell wählt." data-i18n-title="key_tip" data-i18n="key">Tonart</span>
             <select name="keyscale">
             <option value="">Auto</option>
             <option value="C major">C major</option>
@@ -208,7 +218,7 @@
             <option value="C minor">C minor</option>
             </select>
           </label>
-          <label class="field"><span class="lbl" title="Taktart. Auto: das Modell wählt, meist 4/4." data-i18n-title="timesig_tip" data-i18n="timesig">Takt</span>
+          <label class="field" id="timesigBox"><span class="lbl" title="Taktart. Auto: das Modell wählt, meist 4/4." data-i18n-title="timesig_tip" data-i18n="timesig">Takt</span>
             <select name="timesignature">
             <option value="">Auto</option>
             <option value="4" data-i18n="ts_default">4/4 (Standard)</option>
@@ -273,7 +283,7 @@
     <p class="small replace-lead" data-i18n="replace_lead">Eigenständige Funktion: Instrumente einer Aufnahme ersetzen oder neue Begleitspuren dazu erzeugen.</p>
     <div class="replace-box">
       <div id="replaceDrop" class="dropzone" tabindex="0" role="button" aria-label="Datei für Ersatz oder Begleitung hochladen" data-i18n-aria="replace_aria">
-        <input id="replaceFile" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg" hidden>
+        <input id="replaceFile" type="file" accept="audio/*,.wav,.mp3,.flac,.m4a,.ogg,.aif,.aiff,.aifc,.caf" hidden>
         <svg class="dz-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
         <span class="dz-text">
           <span class="dz-hint" data-i18n="replace_drop">Song oder Aufnahme hierher — Instrumente ersetzen oder eine Begleitung dazu</span>
@@ -320,6 +330,9 @@
       <button type="button" id="mixerBack" class="sek" data-i18n="mixer_back">← Bibliothek</button>
       <h2 class="col-title" id="mixerTitle" data-i18n="mixer_title">Mixer</h2>
       <button type="button" id="mixerMixDl" class="download mini" disabled>Mix ↓</button>
+      <select id="mixerFormat" class="mini" hidden title="Format für Spuren und Mix beim Herunterladen (das ZIP bleibt WAV)" data-i18n-title="export_format_tip" aria-label="Format" data-i18n-aria="export_format">
+        <option value="">WAV</option><option value="alac">ALAC</option><option value="aac">AAC</option><option value="aiff">AIFF</option>
+      </select>
       <a id="mixerZip" class="download mini" download title="Alle Spuren als ZIP laden" data-i18n-title="stems_zip_tip" hidden>ZIP ↓</a>
     </div>
     <div class="mixer-transport">
@@ -388,6 +401,13 @@
         </select>
       </label>
       <button type="button" id="demucsGet" class="sek" hidden data-i18n="demucs_get">Demucs laden (390 MB)</button>
+    </div>
+    <div class="field" id="yue2Field"><span class="lbl" title="Zweite Engine: schreibt erst eine Partitur und singt sie dann. Lizenz der Modelle: CC BY-NC 4.0 mit Erlaubnis für Kreative (Privatleute und Musiker dürfen ihre Songs verwerten, Firmen brauchen eine Lizenz)." data-i18n-title="yue2_tip">YuE2</span>
+      <span class="small" id="yue2State"></span>
+      <button type="button" id="yue2Get" class="sek" hidden data-i18n="yue2_get">YuE2 laden (4,3 GB)</button>
+    </div>
+    <div class="field" id="levo2Field" hidden><span class="lbl" title="Dritte Engine (Tencent SongGeneration 2, Large): warmer, akustischer Band-Klang. Lizenz der Modelle: nur Forschung, Lehre und private Nutzung, keine kommerzielle Verwendung. Gibt es nur in der lokalen Installation." data-i18n-title="levo2_tip">LeVo 2</span>
+      <span class="small" id="levo2State"></span>
     </div>
     <label class="field"><span class="lbl" title="" data-i18n-title="out_fmt_tip" data-i18n="out_fmt">Ausgabeformat</span>
       <select name="output_format">

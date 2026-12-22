@@ -51,9 +51,11 @@ export class ApiClient {
   /** Diese Version ihrer Spur hörbar machen (Mixer, Mix-Download, ZIP). */
   activateStem(stemId: string): Promise<Stem[]> { return this.send("PUT", `/api/stems/${stemId}/active`); }
   /** Mix nach Reglerstellung als WAV: Kanal-ID (Spur oder Vorlage) → Lautstärke 0…1, fehlende Kanäle sind stumm. */
-  async mixdown(songId: string, gains: ReadonlyMap<string, number>): Promise<{ blob: Blob; filename: string }> {
+  /** Mix der Spuren; `format` = Apple-Format (macOS), sonst WAV */
+  async mixdown(songId: string, gains: ReadonlyMap<string, number>, format = ""): Promise<{ blob: Blob; filename: string }> {
     const list = [...gains].map(([id, gain]) => `${id}:${Math.round(gain * 1000) / 1000}`).join(",");
-    const r = await fetch(`/api/songs/${songId}/mix?gains=${encodeURIComponent(list)}`, { headers: { "X-Lang": this.lang() } });
+    const query = `gains=${encodeURIComponent(list)}${format ? `&format=${encodeURIComponent(format)}` : ""}`;
+    const r = await fetch(`/api/songs/${songId}/mix?${query}`, { headers: { "X-Lang": this.lang() } });
     if (!r.ok) throw await this.error(r);
     const name = /filename\*=UTF-8''([^;]+)/.exec(r.headers.get("content-disposition") ?? "")?.[1];
     return { blob: await r.blob(), filename: name ? decodeURIComponent(name) : "mix.wav" };
@@ -84,6 +86,15 @@ export class ApiClient {
   addStems(): Promise<SetupStatus> { return this.send("POST", "/api/setup/stems"); }
   addXlStems(): Promise<SetupStatus> { return this.send("POST", "/api/setup/stems-xl"); }
   addDemucs(): Promise<SetupStatus> { return this.send("POST", "/api/setup/demucs"); }
+  addYue2(): Promise<SetupStatus> { return this.send("POST", "/api/setup/yue2"); }
+  /** Datei, die der Browser nicht dekodiert (ALAC, AIFF … in Chrome), vom Server als WAV lesen lassen */
+  async decodeAudio(file: File): Promise<ArrayBuffer> {
+    const body = new FormData();
+    body.append("audio", file, file.name);
+    const r = await fetch("/api/audio/decode", { method: "POST", body, headers: { "X-Lang": this.lang() } });
+    if (!r.ok) throw await this.error(r);
+    return r.arrayBuffer();
+  }
   cancelSetup(): Promise<SetupStatus> { return this.send("POST", "/api/setup/cancel"); }
 
   folders(): Promise<FolderOverview> { return this.send("GET", "/api/folders"); }

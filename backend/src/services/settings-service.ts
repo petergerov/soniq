@@ -8,6 +8,8 @@ import { isOutputFormat } from "../domain/output-format.ts";
 import type { SettingsRepository } from "../infrastructure/settings-repository.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
 import { SongStorage } from "../infrastructure/song-storage.ts";
+import type { Levo2Install } from "../infrastructure/levo2-install.ts";
+import type { Yue2Install } from "../infrastructure/yue2-install.ts";
 
 export interface SettingsServiceDeps {
   settings: SettingsRepository;
@@ -23,6 +25,14 @@ export interface SettingsServiceDeps {
   demucsCoreml: () => Record<DemucsModel, boolean>;
   /** Core-ML-Programm vorhanden */
   demucsCoremlSupported: () => boolean;
+  /** MP3-Songs lassen sich für Demucs dekodieren */
+  demucsMp3: () => boolean;
+  /** Apple-Formate (macOS: afconvert) */
+  appleAudio: () => boolean;
+  /** Zweite Engine YuE2 */
+  yue2: Yue2Install;
+  /** Dritte Engine LeVo 2 (nur über den Installer) */
+  levo2: Levo2Install;
 }
 
 const POSITIVE_NUMBERS = ["timeout_minutes", "poll_interval"] as const;
@@ -47,7 +57,12 @@ export class SettingsService {
       demucs_supported: this.deps.demucsSupported(),
       demucs_coreml: this.deps.demucsCoreml(),
       demucs_coreml_supported: this.deps.demucsCoremlSupported(),
+      demucs_mp3: this.deps.demucsMp3(),
+      apple_audio: this.deps.appleAudio(),
       packaged: this.deps.packaged,
+      yue2_available: this.deps.yue2.available(),
+      yue2_supported: this.deps.yue2.supported(),
+      levo2_available: this.deps.levo2.available(),
     };
   }
 

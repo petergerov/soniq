@@ -54,6 +54,18 @@ else
   disown
 fi
 
+# Zweite Engine YuE2: nur, wenn gebaut und ihre Modelle da sind (install --yue2)
+if [ -x "$YUE2_DIR/build/yue-server" ] && yue2_models_present; then
+  if laeuft "$YUE_PORT"; then
+    echo "YuE2 server is already running (port $YUE_PORT)."
+  else
+    echo "Starting YuE2 server (Metal)..."
+    yue2_args
+    nohup "$YUE2_DIR/build/yue-server" "${YUE2_ARGS[@]}" > "$DATA/yue2-server.log" 2>&1 &
+    disown
+  fi
+fi
+
 # --- Web-App ----------------------------------------------------------------
 PID=$(lsof -i :"$PORT" -sTCP:LISTEN -t 2>/dev/null | head -1)
 if [ -n "$PID" ]; then

@@ -1,5 +1,6 @@
 // Der Modellserver liest beim Analysieren nur WAV und MP3. Andere Formate (M4A/AAC, FLAC, OGG …)
 // dekodiert der Browser und lädt sie als WAV hoch. Ist die WAV-Datei zu groß, wird die Abtastrate gesenkt.
+// Kann der Browser das Format nicht (z. B. ALAC, AIFF oder CAF in Chrome), liest es der Server (macOS: afconvert).
 import { encodeWav, wavSize } from "./wav-encoder.ts";
 
 /** Das Format kann dieser Browser nicht dekodieren. */
@@ -28,11 +29,20 @@ function targetRate(duration: number, sourceRate: number): number {
   return fitting[0] ?? SAMPLE_RATES[SAMPLE_RATES.length - 1]!;
 }
 
+/** Liest eine Datei, die der Browser nicht dekodiert, auf dem Server als WAV (siehe setServerDecoder) */
+let serverDecode: ((file: File) => Promise<ArrayBuffer>) | null = null;
+
+export function setServerDecoder(decode: (file: File) => Promise<ArrayBuffer>): void {
+  serverDecode = decode;
+}
+
 async function decode(file: File): Promise<AudioBuffer> {
   const ctx = new AudioContext();
   try {
     return await ctx.decodeAudioData(await file.arrayBuffer());
   } catch {
+    const wav = serverDecode ? await serverDecode(file).catch(() => null) : null;
+    if (wav) return await ctx.decodeAudioData(wav).catch(() => { throw new UnsupportedAudioError(file.name); });
     throw new UnsupportedAudioError(file.name);
   } finally {
     void ctx.close();

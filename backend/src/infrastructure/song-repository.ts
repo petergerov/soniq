@@ -138,7 +138,8 @@ export class SongRepository {
         WHEN 'replace' THEN COALESCE(json_array_length(json_extract(params,'$.tracks')), 0) + COALESCE(json_array_length(json_extract(params,'$.keepers')), 0)
         WHEN 'accompany' THEN COALESCE(json_array_length(json_extract(params,'$.tracks')), 1)
         ELSE 1
-      END AS units`;
+      END AS units,
+      COALESCE(json_extract(params,'$.engine'), 'ace') AS engine`;
     const finished = this.db.all<RunRecord>(`SELECT ${cols} FROM songs WHERE finished_at IS NOT NULL ORDER BY finished_at DESC, rowid DESC LIMIT 60`).reverse();
     const active = this.db.all<RunRecord>(
       `SELECT ${cols} FROM songs WHERE status IN ('queued','running') ORDER BY status='running' DESC, created_at, rowid`);

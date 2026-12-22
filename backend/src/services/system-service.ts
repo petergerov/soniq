@@ -16,7 +16,14 @@ export interface SystemServiceDeps {
   packaged: boolean;
   settings: SettingsRepository;
   engineFactory: MusicEngineFactory;
+  /** Zweite Engine YuE2: Server und ob ihre Modelle da sind */
+  yue2Factory: MusicEngineFactory;
+  yue2Available: () => boolean;
   launcher: ProcessLauncher;
+}
+
+function withYue2(up: boolean | undefined): Pick<HealthInfo, "yue2"> {
+  return up === undefined ? {} : { yue2: up };
 }
 
 export class SystemService {
@@ -33,11 +40,15 @@ export class SystemService {
 
   async health(): Promise<HealthInfo> {
     const synth_compute = readSynthCompute(this.deps.dataDir);
+    const settings = this.deps.settings.get();
+    const yue2 = this.deps.yue2Available()
+      ? this.deps.yue2Factory(settings).health().then(() => true, () => false)
+      : Promise.resolve(undefined);
     try {
-      const info = await this.deps.engineFactory(this.deps.settings.get()).health();
-      return { ...info, synth_compute };
+      const info = await this.deps.engineFactory(settings).health();
+      return { ...info, synth_compute, ...withYue2(await yue2) };
     } catch (e) {
-      return { ok: false, error: (e as Error).message || (e as Error).name, synth_compute };
+      return { ok: false, error: (e as Error).message || (e as Error).name, synth_compute, ...withYue2(await yue2) };
     }
   }
 

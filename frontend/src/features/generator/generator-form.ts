@@ -1,5 +1,5 @@
 // Formular zum Erzeugen: liest die Eingaben, schickt den Auftrag, übernimmt Werte aus Songs und Analysen.
-import type { AnalyzeResult, GenerateRequest, GenerationMode, PresetValues, Song } from "../../../../shared/api.ts";
+import type { AnalyzeResult, GenerateRequest, GenerationMode, MusicEngineId, PresetValues, Song } from "../../../../shared/api.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";
 import { byId, restartAnimation, scrollToTop } from "../../core/dom.ts";
@@ -9,6 +9,7 @@ import type { Translate } from "../../i18n/i18n.ts";
 import { CoverSource } from "./cover-source.ts";
 import type { ExampleSong } from "./example-songs.ts";
 import { BubbleSlider } from "./bubble-slider.ts";
+import { EnginePicker } from "./engine-picker.ts";
 import { LyricsEditor } from "./lyrics-editor.ts";
 import { PresetPicker } from "./preset-picker.ts";
 import { PromptBlocks } from "./prompt-blocks.ts";
@@ -51,6 +52,8 @@ const LOCKS_KEY = "lockedFields";
 const THEME_KEY = "diceTheme";
 /** So viele Würfelschritte lassen sich mit ↶ zurücknehmen. */
 const HISTORY_LIMIT = 30;
+/** Felder, die nur ACE-Step nutzt: YuE2 und LeVo 2 wählen Tempo, Tonart und Takt selbst, ohne Sampling wie ACE-Step. */
+const ACE_ONLY_FIELDS = ["bpmBox", "stepsBox", "varianceBox", "keyBox", "timesigBox", "samplingBox"] as const;
 /** So lange bleibt der Hinweis „Prompt oder Stil fehlt“ stehen, wenn niemand etwas einträgt. */
 const HINT_MS = 8000;
 
@@ -87,6 +90,7 @@ export class GeneratorForm {
   private readonly sampling: SamplingControls;
   private readonly lyrics: LyricsEditor;
   private readonly sliders: Record<"duration" | "bpm" | "steps" | "temperature" | "variants", BubbleSlider>;
+  private readonly engine: EnginePicker;
   private readonly locked = new Set<LockableField>(storage.getJson<LockableField[]>(LOCKS_KEY, []));
   /** Prompt und Stil vor jedem Würfeln, für ↶ */
   private readonly history: DiceSnapshot[] = [];
@@ -122,6 +126,7 @@ export class GeneratorForm {
     void deps.api.settings().then((s) => {
       setPackagedApp(s.packaged);
       this.trackPicker.setAvailable(s.stems_available);
+      this.setEnginesAvailable(s.yue2_available, s.levo2_available);
     }, () => {});
     const slider = (name: string, onChange?: () => void) => new BubbleSlider(this.form.querySelector(`input[name="${name}"]`)!.closest<HTMLElement>(".slider")!, onChange);
     this.sliders = {
@@ -131,6 +136,8 @@ export class GeneratorForm {
       temperature: slider("lm_temperature"),
       variants: slider("variants", () => this.updateButton()),
     };
+    // Nach Spurauswahl und Reglern: der Wechsel der Engine blendet Felder aus und setzt die Erzeugung zurück
+    this.engine = new EnginePicker((engine) => this.engineChanged(engine));
     this.bindDice();
     this.bindSubmit();
     this.updateButton();
@@ -235,6 +242,12 @@ export class GeneratorForm {
     this.form.requestSubmit();
   }
 
+  /** YuE2 bzw. LeVo 2 sind (jetzt) eingerichtet oder nicht: die Engine-Auswahl anpassen. */
+  setEnginesAvailable(yue2: boolean, levo2: boolean): void {
+    this.engine.setAvailable("yue2", yue2);
+    this.engine.setAvailable("levo2", levo2);
+  }
+
   /** Spuren-Modell ist (jetzt) da bzw. fehlt: "Spur für Spur" freigeben oder sperren. */
   setStemsAvailable(available: boolean): void {
     this.trackPicker.setAvailable(available);
@@ -262,6 +275,7 @@ export class GeneratorForm {
     this.blocks.sync();
     this.f.keep_caption.checked = true;          // Prompt wörtlich ist fest die Vorgabe
     this.lyrics.load(p.lyrics || "");
+    this.engine.set(p.engine ?? "ace");
     this.coverSource.apply(p);
     this.trackPicker.apply(p);
     this.sliders.duration.value = p.duration || DEFAULTS.duration;
@@ -289,6 +303,7 @@ export class GeneratorForm {
     const lang = song.result_meta?.vocal_language || song.params.vocal_language;
     if (lang && [...this.f.vocal_language.options].some((o) => o.value === lang)) this.f.vocal_language.value = lang;
     const name = song.title || song.caption.slice(0, 40);
+    this.engine.set("ace");   // Cover rechnet ACE-Step
     this.coverSource.set({ song_id: song.id, name, duration: song.result_meta?.duration || song.params.duration || 0 });
     this.trackPicker.setMode("cover");
     this.f.title.value = this.deps.t("cover_title", name);
@@ -303,6 +318,7 @@ export class GeneratorForm {
    * Lyrics: das Cover singt den Text nach. Prompt und Stil bleiben für den neuen Stil.
    */
   async coverFile(file: File, r: AnalyzeResult | null): Promise<boolean> {
+    this.engine.set("ace");   // Cover rechnet ACE-Step
     this.trackPicker.setMode("cover");
     const source = await this.coverSource.upload(file);
     if (!source) return false;
@@ -362,6 +378,14 @@ export class GeneratorForm {
     setSelect(this.f.timesignature, String(r.timesignature || ""));
   }
 
+  /** YuE2 und LeVo 2: nur ganze Songs, ohne die Felder, die nur ACE-Step nutzt. */
+  private engineChanged(engine: MusicEngineId): void {
+    const other = engine !== "ace";
+    if (other && this.trackPicker.current !== "full") this.trackPicker.setMode("full");
+    byId("genModeBox").hidden = other;
+    for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other;
+  }
+
   /** Cover: Länge kommt vom Original */
   private modeChanged(mode: GenerationMode): void {
     this.coverSource.setMode(mode);
@@ -389,6 +413,7 @@ export class GeneratorForm {
       variants: this.sliders.variants.value,
       inference_steps: this.sliders.steps.value,
       lm_temperature: this.sliders.temperature.value,
+      engine: this.engine.current,
       ...this.trackPicker.request,
       ...this.coverSource.request(),
       ...this.sampling.value,

@@ -77,7 +77,13 @@ nichts.
 
 Ablauf (`infrastructure/demucs-separator.ts`): Song auf 44,1 kHz (das liest demucs.cpp) als Float-WAV in `data/tmp`,
 `demucs_mt.cpp.main` bzw. `demucs_ft_mt.cpp.main` mit 1–4 Threads je nach Arbeitsspeicher (je Thread ~1,7 GB), Spuren
-zurück auf 48 kHz. Nur für WAV-Songs (ein MP3-Decoder fehlt dem Server bewusst; MP3-Songs → ACE-Step). Die Restspur
+zurück auf 48 kHz. MP3-Songs dekodiert vorher `infrastructure/audio-decoder.ts`: mit `mp3-codec` von acestep.cpp
+(neben ace-server), in der fertigen Mac-App mit `afconvert` von macOS. Beide liefern dieselbe Zeitlage wie Chrome und
+ACE-Step (afconvert zieht 529 Samples Decoder-Verzögerung ab, die wieder vorne angefügt werden; gemessen mit einem Klick
+und Kreuzkorrelation). Am LeVo-Song (20 s, MP3 320) ergaben die 6 Spuren zusammen den Song mit −18,7 dB Rest, Core ML
+GPU in 12 s. Ohne Decoder (Windows, Linux ohne mp3-codec) bleibt Demucs bei MP3-Songs gesperrt. Derselbe Decoder liest beim
+Hochladen über `POST /api/audio/decode` Formate, die der Browser nicht kann (ALAC, AIFF, CAF, FLAC in Chrome; nur macOS).
+Herunterladen als ALAC, AAC oder AIFF (`?format=` an Song, Spur und Mix): `infrastructure/apple-audio.ts`, afconvert. Die Restspur
 `other` kennt ACE-Step nicht: im Mixer ohne ✦ (keine neue Version).
 
 **ACE-Step:** Keine Voranalyse und keine manuelle Spurwahl — feste Sets (z. B. 4 = drums/bass/guitar/vocals). Für jede Spur ruft SONIQ ACE-Step **`extract`** auf dem **Synth-Server (GPU: Metal / CUDA / Vulkan)** auf, ohne Caption (sie lenkte auf das, was sie nennt). Die Spur wird **neu generiert** und folgt dem Song — das ist **kein** verlustfreier Stem-Split.

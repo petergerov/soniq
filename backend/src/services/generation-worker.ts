@@ -1,6 +1,7 @@
 // Arbeitet die Warteschlange strikt nacheinander ab (eine GPU, ein Job).
 import type { SongParams } from "../../../shared/api.ts";
-import { EngineError, type MusicEngineFactory } from "../domain/music-engine.ts";
+import { EngineError, type MusicEngine, type MusicEngineFactory, type ProgressReporter } from "../domain/music-engine.ts";
+import { isInstrumental } from "../domain/yue2-request.ts";
 import { nowIso } from "../domain/song.ts";
 import type { KeepAwake } from "../infrastructure/keep-awake.ts";
 import type { SettingsRepository } from "../infrastructure/settings-repository.ts";
@@ -26,6 +27,10 @@ export interface GenerationWorkerDeps {
   settings: SettingsRepository;
   storage: SongStorage;
   engineFactory: MusicEngineFactory;
+  /** Zweite Engine YuE2 (nur ganze Songs mit params.engine "yue2") */
+  yue2Factory: MusicEngineFactory;
+  /** Dritte Engine LeVo 2 (nur ganze Songs mit params.engine "levo2") */
+  levo2Factory: MusicEngineFactory;
   keepAwake: KeepAwake;
   /** "Spur für Spur" (Songs mit params.mode "tracks") */
   trackByTrack: TrackByTrack;
@@ -117,6 +122,15 @@ export class GenerationWorker implements JobRunner {
         songs.markDone(songId, { file: result.file, engine: `${engine.name}+${params.mode}`, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
         return;
       }
+      if (params.engine === "yue2" || params.engine === "levo2") {
+        const other = (params.engine === "yue2" ? this.deps.yue2Factory : this.deps.levo2Factory)(settings);
+        const result = await this.generateWithLyrics(params, engine, other, report, abort.signal);
+        if (songs.status(songId) !== "running") return;
+        const file = `${songId}.${result.extension}`;
+        await storage.save(file, result.audio);
+        songs.markDone(songId, { file, engine: other.name, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
+        return;
+      }
       const { sources } = this.deps;
       const result = hasRepaint(params)
         ? await runRepaint(this.deps, params, engine, report, abort.signal)
@@ -135,6 +149,22 @@ export class GenerationWorker implements JobRunner {
     } finally {
       this.running = undefined;
     }
+  }
+
+  /**
+   * Song mit YuE2 oder LeVo 2. Beide schreiben keine Lyrics: Soll das Modell sie schreiben (Song mit Gesang, Lyrics
+   * leer), schreibt sie vorher das Sprachmodell von ACE-Step (wie bei einem Song mit ACE-Step, nur ohne Audio-Codes).
+   */
+  private async generateWithLyrics(
+    params: SongParams, ace: MusicEngine, other: MusicEngine, report: ProgressReporter, signal: AbortSignal,
+  ): Promise<Awaited<ReturnType<MusicEngine["generate"]>>> {
+    let lyrics = params.lyrics;
+    if (!lyrics.trim()) {
+      const plan = await ace.plan({ ...params }, true, report, signal);
+      lyrics = plan.lyrics?.trim() ?? "";
+      if (isInstrumental(lyrics)) throw new EngineError("Das Sprachmodell hat keine Lyrics geschrieben. Bitte nochmal versuchen oder eigene Lyrics eintragen.");
+    }
+    return other.generate({ ...params, lyrics }, report, signal);
   }
 
   /** Herauslösen und neue Versionen auf einem fertigen Song: Status bleibt "done", nur die Spuren laufen. */

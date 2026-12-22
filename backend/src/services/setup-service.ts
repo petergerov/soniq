@@ -16,6 +16,7 @@ import { DEMUCS_MODEL_DIR } from "../infrastructure/demucs-separator.ts";
 import { languageModelWorks } from "../infrastructure/lm-selftest.ts";
 import type { ModelCatalog, ModelFile } from "../infrastructure/model-catalog.ts";
 import { ChecksumError, downloadModel, verifyModel } from "../infrastructure/model-downloader.ts";
+import type { Yue2Install } from "../infrastructure/yue2-install.ts";
 
 export interface SetupServiceDeps {
   packaged: boolean;
@@ -28,6 +29,8 @@ export interface SetupServiceDeps {
   demucsSupported: () => boolean;
   /** Core-ML-Programm liegt bei (macOS): dann gehört das Core-ML-Modell zu Demucs dazu */
   demucsCoremlSupported: () => boolean;
+  /** Zweite Engine YuE2: yue-server und Modelle */
+  yue2: Yue2Install;
   log: (message: string) => void;
 }
 
@@ -103,6 +106,11 @@ export class SetupService {
         present: catalog.demucs.files.length > 0 && !this.missingDemucs().length && !this.missingDemucsCoreml().length,
         supported: this.deps.demucsSupported(),
       },
+      yue2: {
+        mb: catalog.yue2.files.reduce((sum, f) => sum + f.mb, 0),
+        present: this.deps.yue2.available(),
+        supported: this.deps.yue2.supported(),
+      },
       base_mb: fixedFiles(catalog).filter((f) => !this.has(f.name)).reduce((sum, f) => sum + f.mb, 0),
       file: this.file,
       done_mb: Math.round(this.doneBytes / MB),
@@ -146,6 +154,29 @@ export class SetupService {
       await this.download(this.deps.catalog.demucs.baseUrl, this.demucsDir, missing, signal);
       await this.download(this.deps.catalog.demucsCoreml.baseUrl, this.demucsDir, coreml, signal);
       for (const f of coreml) await this.unzip(f.name);
+      this.phase = "done";
+    });
+    return this.status();
+  }
+
+  /**
+   * YuE2-Modelle nachladen (Einstellungen › YuE2) und yue-server starten. Er läuft neben ace-server, der dafür nicht
+   * neu startet; danach lässt sich YuE2 im Formular wählen.
+   */
+  addYue2(): SetupStatus {
+    const { yue2 } = this.deps;
+    if (!this.deps.packaged || !yue2.supported()) throw new AppError("bad_request", "setup_unavailable");
+    if (this.busy) throw new AppError("conflict", "setup_busy");
+    const missing = yue2.missing();
+    this.checkDisk(missing);
+    mkdirSync(yue2.modelsDir, { recursive: true });
+    this.error = "";
+    this.abort = new AbortController();
+    const signal = this.abort.signal;
+    void this.guard(signal, async () => {
+      await this.download(this.deps.catalog.yue2.baseUrl, yue2.modelsDir, missing, signal);
+      this.phase = "starting";
+      await this.deps.engine.startYue2();
       this.phase = "done";
     });
     return this.status();

@@ -7,6 +7,7 @@ import type { MusicEngine, ProgressReporter, StemRequest } from "../domain/music
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
 import { formatElapsed, stemFileName, VOCAL_TRACKS, type StemRecord } from "../domain/stem.ts";
 import type { SongRecord } from "../domain/song.ts";
+import type { AudioDecoder } from "../infrastructure/audio-decoder.ts";
 import type { DemucsSeparator } from "../infrastructure/demucs-separator.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
@@ -20,6 +21,8 @@ export interface ExtractDeps {
   storage: SongStorage;
   stemsAvailable: () => boolean;
   demucs: Pick<DemucsSeparator, "available" | "separate">;
+  /** Liest den Song als PCM, auch MP3 (Demucs braucht PCM) */
+  decoder: Pick<AudioDecoder, "canDecode" | "decode">;
 }
 
 /** Trennverfahren einer wartenden Spur (steht im recipe-Feld; ältere Einträge ohne = ACE-Step) */
@@ -52,8 +55,8 @@ export class ExtractTracks {
     // Nur Stereo-Mix (voll erzeugter Song) — Spur-für-Spur / Replace haben schon Einzelspuren
     const mode = (JSON.parse(song.params) as SongParams).mode;
     if (mode && mode !== "full" && mode !== "repaint" && mode !== "cover") throw new AppError("bad_request", "extract_mix_only");
-    // Demucs liest WAV (umgerechnet wird hier, ein MP3-Decoder fehlt dem Server bewusst)
-    if (demucs && !/\.wav$/i.test(song.file)) throw new AppError("bad_request", "demucs_wav_only");
+    // Demucs braucht PCM: MP3-Songs dekodiert der AudioDecoder (mp3-codec bzw. afconvert)
+    if (demucs && !this.deps.decoder.canDecode(song.file)) throw new AppError("bad_request", "demucs_wav_only");
     const taken = new Set(stems.forSong(songId).filter((s) => s.kind === "extracted" && s.status !== "error").map((s) => s.track));
     const fresh = tracks.filter((t) => !taken.has(t));
     if (!fresh.length) throw new AppError("bad_request", "no_new_tracks");
@@ -84,9 +87,13 @@ export class ExtractTracks {
     const base = this.requestBase(song, source);
     const aceJobs = jobs.filter((j) => separatorOf(j) === "ace");
     try {
+      let mix: Pcm | undefined;
       for (const model of ["demucs_ft", "demucs_6s"] as const) {
         const group = jobs.filter((j) => separatorOf(j) === model);
-        if (group.length) await this.runDemucs(songId, model, group, parseWav(source), depth, () => progress(`Demucs ${group.length} Stems · ${elapsed()}`), signal);
+        if (!group.length) continue;
+        progress(`Demucs ${group.length} Stems · ${elapsed()}`);
+        mix ??= await this.deps.decoder.decode(song.file, source, signal);
+        await this.runDemucs(songId, model, group, mix, depth, () => progress(`Demucs ${group.length} Stems · ${elapsed()}`), signal);
       }
       for (const [i, job] of aceJobs.entries()) {
         signal.throwIfAborted();

@@ -27,6 +27,15 @@ export interface AppConfig {
   engineBin: string;
   /** Ordner mit den Programmen von demucs.cpp (demucs_mt.cpp.main, demucs_ft_mt.cpp.main) */
   demucsBinDir: string;
+  /** Zweite Engine YuE2: yue-server (die fertige App startet ihn selbst), sein Port und der Ordner seiner Modelle */
+  yueBin: string;
+  yuePort: number;
+  yueModelsDir: string;
+  /** Dritte Engine LeVo 2 (nur über den Installer): Ordner mit levo-cli und levo-render, Ordner ihrer Modelle */
+  levoBinDir: string;
+  levoModelsDir: string;
+  /** mp3-codec von acestep.cpp (neben ace-server): wandelt die WAVs von LeVo 2 ins gewählte Ausgabeformat */
+  codecBin: string;
   platform: NodeJS.Platform;
   /** Versionsnummer: von der App (MG_APP_VERSION, aus Info.plist) oder aus package.json */
   appVersion: string;
@@ -85,6 +94,12 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     lmPort: parsePort(env.MG_LM_PORT, 8086),
     engineBin: env.MG_ENGINE_BIN ? resolve(env.MG_ENGINE_BIN) : join(root, "engine", "acestep.cpp", "build", "ace-server"),
     demucsBinDir: env.MG_DEMUCS_DIR ? resolve(env.MG_DEMUCS_DIR) : join(root, "engine", "demucs.cpp", "build"),
+    yueBin: env.MG_YUE_BIN ? resolve(env.MG_YUE_BIN) : join(root, "engine", "yue2.cpp", "build", "yue-server"),
+    yuePort: parsePort(env.MG_YUE_PORT, 8087),
+    yueModelsDir: join(modelsDir, "yue2"),
+    levoBinDir: env.MG_LEVO_DIR ? resolve(env.MG_LEVO_DIR) : join(root, "engine", "levo2.cpp", "build", "bin"),
+    levoModelsDir: join(modelsDir, "levo2"),
+    codecBin: join(dirname(env.MG_ENGINE_BIN ? resolve(env.MG_ENGINE_BIN) : join(root, "engine", "acestep.cpp", "build", "ace-server")), "mp3-codec"),
     platform: process.platform,
     packaged: env.MG_PACKAGED === "1",
     appVersion: env.MG_APP_VERSION || packageVersion(root),

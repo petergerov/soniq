@@ -6,7 +6,7 @@ import type { AppConfig } from "../config/app-config.ts";
 import type { Database } from "./database.ts";
 import type { EngineConf, EngineValues } from "./engine-conf.ts";
 
-type Ports = Pick<AppConfig, "synthPort" | "lmPort">;
+type Ports = Pick<AppConfig, "synthPort" | "lmPort" | "yuePort">;
 
 export function defaultSettings(engine: EngineValues, ports: Ports): Settings {
   return {
@@ -21,6 +21,7 @@ export function defaultSettings(engine: EngineValues, ports: Ports): Settings {
     output_format: DEFAULT_OUTPUT_FORMAT,   // Dateiformat der Songs (siehe domain/output-format.ts)
     songs_dir: "",                          // leer = data/songs im Programmordner, sonst absoluter Pfad
     demucs_device: "gpu",                   // Demucs als Core ML (macOS): GPU schneller, CPU genauer (macos/demucs-coreml.swift)
+    yue_url: `http://127.0.0.1:${ports.yuePort}`,   // zweite Engine YuE2 (yue-server)
   };
 }
 

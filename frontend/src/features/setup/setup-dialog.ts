@@ -91,6 +91,15 @@ export class SetupDialog {
     }
   }
 
+  /** Fertige App, Einstellungen › YuE2: die Modelle der zweiten Engine nachladen; Fortschritt wie bei der Einrichtung. */
+  async addYue2(): Promise<void> {
+    try {
+      this.show(await this.api.addYue2());
+    } catch (e) {
+      void errorDialog(this.t, e);
+    }
+  }
+
   /** Texte neu setzen (nach Sprachwechsel). */
   refreshTexts(): void {
     if (this.status && this.dialog.open) this.show(this.status);

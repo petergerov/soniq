@@ -1,9 +1,10 @@
 #!/bin/bash
 # Builds a Debian/Ubuntu server package: soniq_<version>_<amd64|arm64>.deb → dist-linux/
 # Bundles portable Node.js, a Vulkan ace-server (GGML_NATIVE=OFF), demucs.cpp for stem separation (OpenMP,
-# no -march=native; amd64 also ships an AVX2/FMA build the server picks at runtime), the web UI, and a systemd unit.
+# no -march=native; amd64 also ships an AVX2/FMA build the server picks at runtime), a static Vulkan yue-server for
+# the second engine YuE2, the web UI, and a systemd unit.
 # Models are not included — first open in the browser runs the packaged setup (same as SONIQ.app); the Demucs
-# weights download from Settings › Demucs.
+# and YuE2 weights download from Settings › Demucs and Settings › YuE2.
 #
 #   linux/build-deb.sh
 #
@@ -69,6 +70,14 @@ DB="$DEMUCS_DIR/build-deb"
 } > "$OUT/demucs-build.log" 2>&1 || { echo "demucs.cpp build failed:"; tail -40 "$OUT/demucs-build.log"; exit 1; }
 echo "  ok"
 
+schritt "Second engine yue2.cpp (${YUE2_REV:0:7}, Vulkan, static, portable)"
+# Static: yue2.cpp bundles its own ggml (GGML_MAX_NAME=128) whose libraries share their names with ace-server's.
+YB="$YUE2_DIR/build-deb"
+yue2_build "$YB" -DBUILD_SHARED_LIBS=OFF -DGGML_VULKAN=ON -DGGML_NATIVE=OFF > "$OUT/yue2-build.log" 2>&1 \
+  || { echo "yue2.cpp build failed:"; tail -40 "$OUT/yue2-build.log"; exit 1; }
+if ldd "$YB/yue-server" | grep -q "libggml"; then echo "yue-server is not static (links libggml)."; exit 1; fi
+echo "  ok"
+
 schritt "Node.js $NODE_VERSION ($NODE_PLAT)"
 entry=$(echo "$NODE_FILES" | grep "^node-v$NODE_VERSION-$NODE_PLAT\.") \
   || { echo "No Node.js build for $NODE_PLAT in scripts/common.sh."; exit 1; }
@@ -97,7 +106,8 @@ mkdir -p "$OPT/bin" "$OPT/lib" "$OPT/app/scripts" "$OPT/app/frontend" "$OPT/app/
 
 cp "$NODE_BIN" "$OPT/bin/node"
 cp "$EB/ace-server" "$OPT/bin/ace-server"
-chmod 755 "$OPT/bin/node" "$OPT/bin/ace-server"
+cp "$YB/yue-server" "$OPT/bin/yue-server"
+chmod 755 "$OPT/bin/node" "$OPT/bin/ace-server" "$OPT/bin/yue-server"
 # Demucs: only system libraries (libstdc++, libgomp); avx2/ is chosen at runtime when the CPU supports it
 mkdir -p "$OPT/bin/demucs"
 install -m 755 "$DB/demucs_mt.cpp.main" "$DB/demucs_ft_mt.cpp.main" "$OPT/bin/demucs/"

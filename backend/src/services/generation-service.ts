@@ -1,5 +1,5 @@
 // Neue Songs in Auftrag geben, wiederholen, abbrechen oder löschen.
-import { MIN_REPAINT_SECONDS, type CoverSettings, type Sampling, type GenerateResponse, type GenerationMode, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
+import { MIN_REPAINT_SECONDS, type CoverSettings, type MusicEngineId, type Sampling, type GenerateResponse, type GenerationMode, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
 import { AppError } from "../domain/errors.ts";
 import { newId, randomSeed } from "../domain/ids.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
@@ -31,6 +31,7 @@ export interface GenerateCommand {
   lmTemperature: number | null;
   groupId: string | null;  // für "weitere Variante" einer bestehenden Gruppe
   folderId: string | null; // Ordner der Bibliothek, in dem die neuen Songs landen
+  engine: MusicEngineId;   // "yue2" nur für ganze Songs (mode "full")
   mode: GenerationMode;    // "tracks" = Spur für Spur (siehe services/track-by-track.ts)
   tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
   cover: CoverSettings | null;     // bei "cover"
@@ -74,6 +75,10 @@ export interface GenerationServiceDeps {
   removeStems: (songId: string) => Promise<void>;
   /** Spuren-Modell (Base) vorhanden? Nötig für "Spur für Spur" */
   stemsAvailable: () => boolean;
+  /** Modelle der zweiten Engine YuE2 vorhanden? */
+  yue2Available: () => boolean;
+  /** Dritte Engine LeVo 2 eingerichtet (Programme und Modelle)? */
+  levo2Available: () => boolean;
   sources: SourceAudio;
 }
 
@@ -93,6 +98,7 @@ export class GenerationService {
     const caption = buildCaption(cmd.style, cmd.prompt, cmd.caption);
     if (!caption) throw new AppError("invalid", "no_prompt");
     const lyrics = cmd.instrumental ? INSTRUMENTAL : cmd.lyrics.trim();
+    if (cmd.engine === "yue2" || cmd.engine === "levo2") return this.enqueueOther(cmd.engine, cmd, caption, lyrics);
     // Spur für Spur: Gesangsspuren nur bei Songs mit Gesang; braucht das Spuren-Modell
     const tracks = cmd.mode === "tracks" ? cmd.tracks.filter((t) => !cmd.instrumental || !VOCAL_TRACKS.includes(t)) : [];
     if (cmd.mode === "tracks") {
@@ -119,6 +125,11 @@ export class GenerationService {
       ...(tracks.length ? { mode: "tracks" as const, tracks } : {}),
       ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };
+    return this.insertVariants(cmd, base, caption, lyrics, cmd.title.trim() || cover?.ref.name || null);
+  }
+
+  /** Die Versionen eines Auftrags anlegen und den Worker wecken. */
+  private insertVariants(cmd: GenerateCommand, base: Omit<SongParams, "seed">, caption: string, lyrics: string, title: string | null): GenerateResponse {
     const groupId = cmd.groupId || newId();
     const folderId = cmd.folderId && this.deps.folders.find(cmd.folderId) ? cmd.folderId : null;
     const ids: string[] = [];
@@ -127,13 +138,30 @@ export class GenerationService {
       const seed = cmd.seed < 0 ? randomSeed() : cmd.seed + i;
       const id = newId();
       this.deps.songs.insert({
-        id, group_id: groupId, created_at: nowIso(), title: cmd.title.trim() || cover?.ref.name || null,
+        id, group_id: groupId, created_at: nowIso(), title,
         caption, lyrics, seed, params: JSON.stringify({ ...base, seed }), folder_id: folderId,
       });
       ids.push(id);
     }
     this.deps.jobs.wake();
     return { group_id: groupId, ids };
+  }
+
+  /**
+   * YuE2 und LeVo 2: nur ganze Songs. Tempo, Tonart und Takt wählt das Modell selbst (YuE2 schreibt sie in seine
+   * Partitur), die Regler von ACE-Step (Iterationen, Varianz, Sampling) gibt es nicht; gespeichert wird nur, was die
+   * Engine bekommt. Leere Lyrics bei einem Song mit Gesang: Der Worker lässt sie vorher vom Sprachmodell von ACE-Step
+   * schreiben.
+   */
+  private enqueueOther(engine: "yue2" | "levo2", cmd: GenerateCommand, caption: string, lyrics: string): GenerateResponse {
+    if (cmd.mode !== "full") throw new AppError("invalid", `${engine}_full_only`);
+    const available = engine === "yue2" ? this.deps.yue2Available() : this.deps.levo2Available();
+    if (!available) throw new AppError("bad_request", `${engine}_missing`);
+    const base: Omit<SongParams, "seed"> = {
+      prompt: cmd.prompt, style: cmd.style, caption, lyrics, duration: cmd.duration,
+      bpm: 0, keyscale: "", timesignature: "", vocal_language: cmd.vocalLanguage, inference_steps: 0, engine,
+    };
+    return this.insertVariants(cmd, base, caption, lyrics, cmd.title.trim() || null);
   }
 
   /** Hochgeladene Datei: Keeper herauslösen und ersetzen, oder Begleitung um eine isolierte Aufnahme. */

@@ -1,4 +1,6 @@
 import { AppError } from "../../domain/errors.ts";
+import type { AppleAudio } from "../../infrastructure/apple-audio.ts";
+import { exportName } from "../../infrastructure/apple-audio.ts";
 import { StoredZip } from "../../infrastructure/zip-writer.ts";
 import { MAX_UPLOAD_BYTES } from "../../services/analysis-service.ts";
 import type { ExtractTracks } from "../../services/extract.ts";
@@ -6,6 +8,7 @@ import type { GenerationService } from "../../services/generation-service.ts";
 import type { JobRunner } from "../../services/generation-worker.ts";
 import type { StemService } from "../../services/stem-service.ts";
 import type { StemVersions } from "../../services/stem-versions.ts";
+import { exportedFile, exportFormat } from "../audio-export.ts";
 import { HttpError, queryBool, readFormData, readJson } from "../request.ts";
 import { DownloadResponse, FileResponse, ZipResponse } from "../responses.ts";
 import type { Router } from "../router.ts";
@@ -17,6 +20,8 @@ export interface StemRouteServices {
   versions: StemVersions;
   generation: GenerationService;
   jobs: JobRunner;
+  /** Herunterladen in Apple-Formaten (macOS) */
+  apple: AppleAudio;
 }
 
 export function registerStemRoutes(router: Router, s: StemRouteServices): void {
@@ -38,7 +43,9 @@ export function registerStemRoutes(router: Router, s: StemRouteServices): void {
       return new ZipResponse(await StoredZip.prepare(entries), `${archiveName}.zip`);
     })
     .get("/api/songs/:id/mix", async ({ params, url }) => {
+      const format = exportFormat(url, s.apple);
       const mix = await s.stems.mixdown(params.id!, parseMixGains(url.searchParams.get("gains")));
+      if (format) return new DownloadResponse(await s.apple.exportData(mix.data, format), exportName(mix.downloadName, format));
       return new DownloadResponse(mix.data, mix.downloadName);
     })
     .get("/api/songs/:id/source", async ({ params, url }) => {
@@ -46,7 +53,9 @@ export function registerStemRoutes(router: Router, s: StemRouteServices): void {
       return new FileResponse(file.path, { downloadName: file.downloadName });
     })
     .get("/api/stems/:id/audio", async ({ params, url }) => {
-      const file = await s.stems.audio(params.id!, queryBool(url, "download"));
+      const format = exportFormat(url, s.apple);
+      const file = await s.stems.audio(params.id!, queryBool(url, "download") || !!format);
+      if (format) return exportedFile(s.apple, file.path, file.downloadName ?? "stem.wav", format);
       return new FileResponse(file.path, { downloadName: file.downloadName });
     })
     .delete("/api/stems/:id", ({ params }) => s.stems.remove(params.id!))

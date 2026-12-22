@@ -25,6 +25,14 @@ export interface Sampling {
 
 export const SAMPLING_DEFAULTS: Required<Sampling> = { lm_cfg_scale: 2.0, lm_top_p: 0.9, lm_top_k: 0, lm_negative_prompt: "", solver: "euler" };
 
+/**
+ * Engine eines Songs: ACE-Step 1.5 (acestep.cpp, alle Funktionen), YuE2 (yue2.cpp, nur ganze Songs; schreibt erst
+ * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst) oder LeVo 2 (LeVo2.cpp, nur ganze Songs,
+ * warmer Band-Klang, sehr langsam; Lizenz nur für Forschung und privat, darum nur über den Installer).
+ */
+export const MUSIC_ENGINES = ["ace", "yue2", "levo2"] as const;
+export type MusicEngineId = (typeof MUSIC_ENGINES)[number];
+
 /** Parameter, mit denen ein Song erzeugt wurde (so an den Modellserver geschickt). */
 export interface SongParams extends Sampling {
   prompt?: string;
@@ -52,6 +60,8 @@ export interface SongParams extends Sampling {
   repaint?: RepaintRegion;
   /** Bei mode "cover": diese Vorlage im neuen Stil */
   cover?: CoverSettings;
+  /** Engine; fehlt = ACE-Step (alle Songs vor YuE2) */
+  engine?: MusicEngineId;
 }
 
 export type GenerationMode = "full" | "tracks" | "replace" | "accompany" | "repaint" | "cover";
@@ -107,6 +117,8 @@ export interface SongResultMeta {
   vocal_language?: string | null;
   lyrics?: string | null;
   caption?: string | null;
+  /** YuE2: Partitur (ABC-Notation), die das Modell vor dem Singen geschrieben hat */
+  abc?: string | null;
 }
 
 export interface Song {
@@ -163,6 +175,8 @@ export interface GenerateRequest extends Sampling {
   tracks?: StemTrack[];
   /** Bei mode "cover" */
   cover?: CoverSettings;
+  /** Fehlt = ACE-Step; YuE2 und LeVo 2 nur mit mode "full" (siehe SettingsView.yue2_available, levo2_available) */
+  engine?: MusicEngineId;
   group_id?: string | null;
   folder_id?: string | null;
 }
@@ -368,6 +382,10 @@ export type StemModel = "standard" | "xl";
 /** Dateiformat der erzeugten Songs. */
 export type OutputFormat = "wav16" | "wav24" | "wav32" | "mp3-320" | "mp3-192" | "mp3-128";
 
+/** Apple-Formate zum Herunterladen (Songs, Spuren, Mix): ALAC und AAC 256 kbit/s als .m4a, AIFF. Nur macOS (afconvert). */
+export const EXPORT_FORMATS = ["alac", "aac", "aiff"] as const;
+export type ExportFormat = (typeof EXPORT_FORMATS)[number];
+
 /** Demucs als Core ML (macOS): GPU (schneller) oder CPU (genauer) */
 export type DemucsDevice = "gpu" | "cpu";
 
@@ -382,6 +400,8 @@ export interface Settings {
   output_format: OutputFormat;
   songs_dir: string;
   demucs_device: DemucsDevice;
+  /** yue-server (YuE2) */
+  yue_url: string;
 }
 
 export interface SettingsView extends Settings {
@@ -399,8 +419,18 @@ export interface SettingsView extends Settings {
   demucs_coreml: Record<DemucsModel, boolean>;
   /** Core-ML-Programm vorhanden (macOS): das Core-ML-Modell lässt sich laden */
   demucs_coreml_supported: boolean;
+  /** Demucs trennt auch MP3-Songs (der Server dekodiert sie mit mp3-codec bzw. afconvert) */
+  demucs_mp3: boolean;
+  /** macOS: Herunterladen in Apple-Formaten (EXPORT_FORMATS) und Lesen von ALAC, AIFF, CAF, FLAC beim Hochladen */
+  apple_audio: boolean;
   /** Fertige App: XL lässt sich über die Einrichtung nachladen statt über den Installer */
   packaged: boolean;
+  /** YuE2-Modelle liegen im Modellordner: die Engine YuE2 ist wählbar */
+  yue2_available: boolean;
+  /** yue-server ist gebaut bzw. liegt der App bei (dann lassen sich die YuE2-Modelle laden) */
+  yue2_supported: boolean;
+  /** LeVo 2 ist eingerichtet (levo-cli, levo-render und Modelle, nur über den Installer): die Engine ist wählbar */
+  levo2_available: boolean;
 }
 
 export interface AnalyzeResult {
@@ -430,6 +460,8 @@ export interface HealthInfo {
   props?: { models?: Record<string, string[]> } & Record<string, unknown>;
   /** CPU oder GPU des Synth-Servers (für Stem Separation) */
   synth_compute?: SynthCompute;
+  /** yue-server antwortet (nur, wenn die YuE2-Modelle da sind) */
+  yue2?: boolean;
 }
 
 export interface UpdateStatus {
@@ -470,6 +502,8 @@ export interface SetupStatus {
   stems_xl: { mb: number; present: boolean };
   /** Demucs-Modelle (htdemucs_ft und htdemucs_6s) für die Stem Separation; supported = Programme sind dabei */
   demucs: { mb: number; present: boolean; supported: boolean };
+  /** YuE2 (zweite Engine): Modelle und ob yue-server dabei ist */
+  yue2: { mb: number; present: boolean; supported: boolean };
   /** Noch fehlende feste Dateien (VAE, Text-Embedding, Klangmodell) in MB */
   base_mb: number;
   /** Datei, die gerade geladen wird */

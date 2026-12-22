@@ -1,5 +1,5 @@
 // HTML einer Songzeile. Reine Darstellung: kennt weder API noch Ereignisse.
-import { DEMUCS_TRACKS, EXTRACT_COUNTS, SEPARATORS, type DemucsModel, type ExtractCount, type Separator, type Song, type SynthCompute } from "../../../../shared/api.ts";
+import { DEMUCS_TRACKS, EXPORT_FORMATS, EXTRACT_COUNTS, SEPARATORS, type DemucsModel, type ExtractCount, type Separator, type Song, type SynthCompute } from "../../../../shared/api.ts";
 import { escapeHtml as esc } from "../../core/dom.ts";
 import { formatDuration, generationTime } from "../../core/format.ts";
 import { stemsMissingText } from "../../core/stems-hint.ts";
@@ -29,6 +29,10 @@ export interface SongRowContext {
   extractSeparator: Separator;
   /** Demucs-Modelle installiert */
   demucs: Record<DemucsModel, boolean>;
+  /** Demucs trennt auch MP3-Songs */
+  demucsMp3: boolean;
+  /** macOS: Herunterladen als ALAC, AAC, AIFF */
+  appleAudio: boolean;
   /** Synth CPU/GPU für Stem Separation */
   synthCompute: SynthCompute;
   /** Überlaufmenü (⋮) dieser Zeile ist offen */
@@ -74,6 +78,8 @@ export function generatedLyrics(song: Song): string {
 function metaLine(song: Song, t: Translate): string {
   const m = song.result_meta ?? {}, p = song.params;
   return [
+    p.engine === "yue2" && "YuE2",
+    p.engine === "levo2" && "LeVo 2",
     p.mode === "repaint" && p.repaint && t("repaint_badge", `${formatDuration(p.repaint.start)}–${formatDuration(p.repaint.end)}`),
     p.mode === "cover" && p.cover && t("cover_badge", p.cover.source.name),
     m.bpm && `${m.bpm}BPM`,
@@ -147,7 +153,14 @@ function actionButtons(song: Song, lyrics: string, ctx: SongRowContext): string 
     done && song.url && menuItem("repaint", t("repaint"), { icon: ICON_REPAINT }),
     done && song.url && menuItem("cover", t("cover_menu"), { icon: ICON_COVER }),
     done && song.url && `<a class="song-menu-item" href="${song.url}?download=1" role="menuitem" data-a="download" download>${esc(t("download"))}</a>`,
+    // macOS: dieselbe Datei als ALAC, AAC oder AIFF (der Server wandelt sie mit afconvert um)
+    ...(done && song.url && ctx.appleAudio
+      ? EXPORT_FORMATS.map((f) => `<a class="song-menu-item" href="${song.url}?format=${f}" role="menuitem" data-a="download" download>${esc(t(`dl_${f}`))}</a>`)
+      : []),
     lyrics && menuItem("lyrics", t("show_lyrics"), { on: ctx.lyricsOpen }),
+    // YuE2: die Partitur, die das Modell vor dem Singen geschrieben hat (ABC, z. B. in MuseScore oder abcjs öffnen)
+    done && song.result_meta?.abc && `<a class="song-menu-item" role="menuitem" data-a="download" download="${esc(fileBase(song))}.abc" ` +
+      `href="data:text/vnd.abc;charset=utf-8,${encodeURIComponent(song.result_meta.abc)}">${esc(t("score_dl"))}</a>`,
     // Stereo-Mix ohne Spuren: „Stem Separation“. Fertige Spuren hört, lädt und bearbeitet man im Mixer
     canExtract(song) && (song.stems === 0 || song.stems_pending > 0)
       && menuItem("extract", t("stem_separation"), { icon: ICON_STEMS, on: ctx.extractOpen }),
@@ -174,9 +187,14 @@ function titleBlock(song: Song, ctx: SongRowContext): string {
   return `<div class="t" data-a="rename" title="${ctx.t("rename")}">${esc(displayTitle(song))}</div>`;
 }
 
+/** Dateiname ohne Endung für Downloads (Titel, sonst die ID) */
+function fileBase(song: Song): string {
+  return (displayTitle(song) || song.id).replace(/[\\/:*?"<>|]+/g, "_");
+}
+
 function lyricsBlock(song: Song, lyrics: string, ctx: SongRowContext): string {
   if (!lyrics || !ctx.lyricsOpen) return "";
-  const fileName = (displayTitle(song) || song.id).replace(/[\\/:*?"<>|]+/g, "_");
+  const fileName = fileBase(song);
   return `<div class="lyr-wrap"><pre class="lyr">${esc(lyrics)}</pre><a class="download mini lyr-dl" download="${esc(fileName)}.txt" ` +
     `href="data:text/plain;charset=utf-8,${encodeURIComponent(lyrics)}" title="${ctx.t("lyrics_dl")}">TXT ↓</a></div>`;
 }
@@ -188,18 +206,23 @@ export function canExtract(song: Song): boolean {
   return !mode || mode === "full" || mode === "repaint" || mode === "cover";
 }
 
+/** Kann Demucs die Datei des Songs trennen? WAV immer, MP3, wenn der Server sie dekodieren kann. */
+export function demucsReadable(file: string | null | undefined, mp3: boolean): boolean {
+  return /\.wav$/i.test(file ?? "") || (mp3 && /\.mp3$/i.test(file ?? ""));
+}
+
 function extractBlock(song: Song, ctx: SongRowContext): string {
   if (!canExtract(song)) return "";
   const { t } = ctx;
   const pending = song.stems_pending > 0;
   if (song.stems > 0 && !pending) return "";   // fertig: weiter im Mixer
   const sep = ctx.extractSeparator;
-  const isWav = /\.wav$/i.test(song.file ?? "");
-  // Demucs nur anbieten, wenn installiert; bei MP3-Songs sichtbar, aber gesperrt (Demucs liest hier nur WAV)
+  const readable = demucsReadable(song.file, ctx.demucsMp3);
+  // Demucs nur anbieten, wenn installiert; bei MP3-Songs ohne Decoder sichtbar, aber gesperrt
   const sepChips = SEPARATORS.filter((s) => s === "ace" || ctx.demucs[s]).map((s) => {
-    const usable = s === "ace" ? ctx.stemsAvailable : isWav;
+    const usable = s === "ace" ? ctx.stemsAvailable : readable;
     const on = s === sep;
-    const tip = s !== "ace" && !isWav ? t("sep_wav_only") : t(`sep_${s}_tip`);
+    const tip = s !== "ace" && !readable ? t("sep_wav_only") : t(`sep_${s}_tip`);
     return `<button type="button" class="chip ${on ? "on" : ""}" data-a="extract-sep" data-sep="${s}" aria-pressed="${on}" title="${esc(tip)}" ${pending || !usable ? "disabled" : ""}>${esc(t(`sep_${s}`))}</button>`;
   });
   const ace = sep === "ace";

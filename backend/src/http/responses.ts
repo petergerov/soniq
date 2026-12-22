@@ -21,6 +21,8 @@ const MIME_TYPES: Record<string, string> = {
   ".woff2": "font/woff2",
   ".wav": "audio/wav",
   ".mp3": "audio/mpeg",
+  ".m4a": "audio/mp4",
+  ".aiff": "audio/aiff",
 };
 
 export function mimeType(path: string): string {

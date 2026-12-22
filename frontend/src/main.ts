@@ -2,6 +2,7 @@
 import type { Song } from "../../shared/api.ts";
 import "./styles/style.css";
 import { ApiClient } from "./core/api-client.ts";
+import { setServerDecoder } from "./features/analyze/audio-converter.ts";
 import { errorDialog } from "./core/dialogs.ts";
 import { byId, enableKeyboardButtons } from "./core/dom.ts";
 import { formatDuration } from "./core/format.ts";
@@ -40,6 +41,8 @@ const infoTips = new InfoTips(t);
 infoTips.attach();
 
 const api = new ApiClient(() => i18n.lang);
+// Formate, die der Browser nicht dekodiert (ALAC, AIFF, CAF in Chrome), liest beim Hochladen der Server
+setServerDecoder((file) => api.decodeAudio(file));
 const router = new Router();
 const store = new LibraryStore(api);
 const played = new PlayedSongs();
@@ -57,6 +60,8 @@ void api.settings().then((s) => {
   setPackagedApp(s.packaged);
   store.stemsAvailable = s.stems_available;
   store.demucs = s.demucs;
+  store.demucsMp3 = s.demucs_mp3;
+  store.appleAudio = s.apple_audio;
   replace.setAvailable(s.stems_available);
 }, () => {});
 
@@ -81,7 +86,7 @@ const player = new AudioPlayer({
 });
 const mixer = new MixerView({
   api, t, engine, findSong: (id) => store.find(id), back: () => router.go("library"),
-  stemsAvailable: () => store.stemsAvailable,
+  stemsAvailable: () => store.stemsAvailable, appleAudio: () => store.appleAudio,
 });
 const repaint = new RepaintDialog({
   api, t, engine, playFrom: (song, at) => playSong(song, { at }), onQueued: () => void store.refresh(),
@@ -155,8 +160,11 @@ function refreshStemsAvailable(): void {
     setPackagedApp(s.packaged);
     store.stemsAvailable = s.stems_available;
     store.demucs = s.demucs;
+    store.demucsMp3 = s.demucs_mp3;
+    store.appleAudio = s.apple_audio;
     replace.setAvailable(s.stems_available);
     form.setStemsAvailable(s.stems_available);
+    form.setEnginesAvailable(s.yue2_available, s.levo2_available);
     songList.render();
   }, () => {});
 }
@@ -169,7 +177,7 @@ void setup.check().then(async (packaged) => {
   gear.title = t("upd_badge");
 });
 new SettingsDialog(api, t, () => updates.reset(), () => void health.check(), () => void setup.addXl(), () => void setup.addStems(), () => void setup.addXlStems(),
-  () => void setup.addDemucs());
+  () => void setup.addDemucs(), () => void setup.addYue2());
 new ServerControl(api, t, () => store.stopPolling(), () => void store.refresh());
 
 i18n.onChange(() => {
