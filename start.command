@@ -26,11 +26,30 @@ neuste_quelle() {
     -exec stat -f '%m' {} \; 2>/dev/null | sort -rn | head -1
 }
 
+# Läuft auf Port $1 ein Modellserver, dessen Programm $2 neuer ist als der Prozess (neu gebaut, z. B. vom Installer)?
+# Dann beenden, er startet unten mit dem neuen Programm. Rechnet SONIQ gerade, bleibt er bis zum nächsten Start stehen.
+veralteten_beenden() {
+  local pid start bin
+  pid=$(lsof -i :"$1" -sTCP:LISTEN -t 2>/dev/null | head -1)
+  [ -n "$pid" ] || return 0
+  start=$(date -j -f "%a %b %e %T %Y" "$(ps -p "$pid" -o lstart=)" +%s 2>/dev/null)
+  bin=$(stat -f '%m' "$2" 2>/dev/null)
+  [ -n "$start" ] && [ -n "$bin" ] && [ "$bin" -gt "$start" ] || return 0
+  if curl -s --max-time 3 "http://127.0.0.1:$PORT/api/queue" | grep -Eq '"running":\[\{|"stem_jobs":[1-9]'; then
+    echo "$3 was rebuilt; it restarts with the next start, SONIQ is busy right now."
+    return 0
+  fi
+  echo "$3 was rebuilt, restarting."
+  kill "$pid" 2>/dev/null
+  for _ in $(seq 1 20); do laeuft "$1" || break; sleep 0.5; done
+}
+
 # Suchpfad der Bibliotheken heilen, falls der Projektordner umbenannt wurde.
 engine_rpath
 
 # --- Modellserver -----------------------------------------------------------
 if [ "$MODE" = "split" ]; then
+  veralteten_beenden "$LM_PORT" "$ENGINE/build/ace-server" "Language model server"
   if laeuft "$LM_PORT"; then
     echo "Language model server is already running (port $LM_PORT)."
   else
@@ -41,6 +60,7 @@ if [ "$MODE" = "split" ]; then
   fi
 fi
 
+veralteten_beenden "$SYNTH_PORT" "$ENGINE/build/ace-server" "Synthesis server"
 if laeuft "$SYNTH_PORT"; then
   echo "Synthesis server is already running (port $SYNTH_PORT)."
 else
@@ -56,6 +76,7 @@ fi
 
 # Zweite Engine YuE2: nur, wenn gebaut und ihre Modelle da sind (install --yue2)
 if [ -x "$YUE2_DIR/build/yue-server" ] && yue2_models_present; then
+  veralteten_beenden "$YUE_PORT" "$YUE2_DIR/build/yue-server" "YuE2 server"
   if laeuft "$YUE_PORT"; then
     echo "YuE2 server is already running (port $YUE_PORT)."
   else
