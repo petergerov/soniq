@@ -33,6 +33,8 @@ export interface SongRowContext {
   demucsMp3: boolean;
   /** macOS: Herunterladen als ALAC, AAC, AIFF */
   appleAudio: boolean;
+  /** Untermenü Download im ⋮-Menü aufgeklappt (per Klick; mit Maus auch beim Darüberfahren) */
+  downloadOpen: boolean;
   /** Synth CPU/GPU für Stem Separation */
   synthCompute: SynthCompute;
   /** Überlaufmenü (⋮) dieser Zeile ist offen */
@@ -48,6 +50,7 @@ const ICON_REPAINT = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none
 const ICON_COVER = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></svg>`;
 const ICON_MIC = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>`;
 const ICON_DRUM = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M9 3.5l2.5 4"/><path d="M15 3.5l-2.5 4"/></svg>`;
+const ICON_DOWNLOAD = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>`;
 const ICON_DOTS = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>`;
 const ICON_MIXER = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10"/><path d="M18 8h2"/><circle cx="16" cy="8" r="2"/><path d="M4 16h2"/><path d="M10 16h10"/><circle cx="8" cy="16" r="2"/></svg>`;
 
@@ -136,6 +139,30 @@ function menuItem(action: string, label: string, opts: { icon?: string; on?: boo
   return `<button type="button" class="${cls}" data-a="${action}" role="menuitem">${opts.icon ?? ""}${esc(label)}</button>`;
 }
 
+/**
+ * Download im ⋮-Menü: mehrere Formate als zweite Ebene (Original WAV/MP3; auf dem Mac ALAC, AAC, AIFF über afconvert;
+ * bei YuE2 die Partitur), sonst ein einfacher Eintrag.
+ */
+function downloadMenu(song: Song, ctx: SongRowContext): string {
+  const { t } = ctx;
+  if (song.status !== "done" || !song.url) return "";
+  const link = (href: string, label: string, name = "") =>
+    `<a class="song-menu-item" href="${href}" role="menuitem" data-a="download" download="${esc(name)}">${esc(label)}</a>`;
+  const formats = [
+    link(`${song.url}?download=1`, t("dl_original", /\.mp3$/i.test(song.file ?? "") ? "MP3" : "WAV")),
+    ...(ctx.appleAudio ? EXPORT_FORMATS.map((f) => link(`${song.url}?format=${f}`, t(`dl_${f}`))) : []),
+    // YuE2: die Partitur, die das Modell vor dem Singen geschrieben hat (ABC, z. B. in MuseScore oder abcjs öffnen)
+    song.result_meta?.abc
+      ? link(`data:text/vnd.abc;charset=utf-8,${encodeURIComponent(song.result_meta.abc)}`, t("score_dl"), `${fileBase(song)}.abc`)
+      : "",
+  ].filter(Boolean);
+  if (formats.length === 1) return `<a class="song-menu-item" href="${song.url}?download=1" role="menuitem" data-a="download" download>${ICON_DOWNLOAD}${esc(t("download"))}</a>`;
+  return `<div class="song-submenu-wrap${ctx.downloadOpen ? " open" : ""}">
+    <button type="button" class="song-menu-item has-sub" data-a="dl-sub" role="menuitem" aria-haspopup="menu" aria-expanded="${ctx.downloadOpen}">${ICON_DOWNLOAD}${esc(t("download"))}<span class="sub-arrow" aria-hidden="true">›</span></button>
+    <div class="song-submenu" role="menu" aria-label="${esc(t("download"))}">${formats.join("")}</div>
+  </div>`;
+}
+
 function actionButtons(song: Song, lyrics: string, ctx: SongRowContext): string {
   const { t } = ctx;
   const done = song.status === "done";
@@ -154,15 +181,8 @@ function actionButtons(song: Song, lyrics: string, ctx: SongRowContext): string 
     done && menuItem("hide", t(song.hidden ? "unhide" : "hide"), { icon: ICON_THUMB_DOWN, on: song.hidden }),
     done && song.url && menuItem("repaint", t("repaint"), { icon: ICON_REPAINT }),
     done && song.url && menuItem("cover", t("cover_menu"), { icon: ICON_COVER }),
-    done && song.url && `<a class="song-menu-item" href="${song.url}?download=1" role="menuitem" data-a="download" download>${esc(t("download"))}</a>`,
-    // macOS: dieselbe Datei als ALAC, AAC oder AIFF (der Server wandelt sie mit afconvert um)
-    ...(done && song.url && ctx.appleAudio
-      ? EXPORT_FORMATS.map((f) => `<a class="song-menu-item" href="${song.url}?format=${f}" role="menuitem" data-a="download" download>${esc(t(`dl_${f}`))}</a>`)
-      : []),
+    downloadMenu(song, ctx),
     lyrics && menuItem("lyrics", t("show_lyrics"), { on: ctx.lyricsOpen }),
-    // YuE2: die Partitur, die das Modell vor dem Singen geschrieben hat (ABC, z. B. in MuseScore oder abcjs öffnen)
-    done && song.result_meta?.abc && `<a class="song-menu-item" role="menuitem" data-a="download" download="${esc(fileBase(song))}.abc" ` +
-      `href="data:text/vnd.abc;charset=utf-8,${encodeURIComponent(song.result_meta.abc)}">${esc(t("score_dl"))}</a>`,
     // Stereo-Mix ohne Spuren: „Stem Separation“. Fertige Spuren hört, lädt und bearbeitet man im Mixer
     canExtract(song) && (song.stems === 0 || song.stems_pending > 0)
       && menuItem("extract", t("stem_separation"), { icon: ICON_STEMS, on: ctx.extractOpen }),

@@ -61,6 +61,8 @@ export class SongList {
   private readonly extractSeparators = new Map<string, Separator>();
   /** Song-ID mit offenem ⋮-Menü */
   private menuOpenId: string | null = null;
+  /** Untermenü Download im offenen ⋮-Menü aufgeklappt */
+  private downloadOpen = false;
 
   constructor(deps: SongListDeps) {
     this.deps = deps;
@@ -101,6 +103,7 @@ export class SongList {
       appleAudio: store.appleAudio,
       synthCompute: store.synthCompute,
       menuOpen: s.id === this.menuOpenId,
+      downloadOpen: s.id === this.menuOpenId && this.downloadOpen,
     })).join("");
     if (setHtml(this.root, html)) labelIconButtons(this.root);
     this.root.classList.toggle("crossing", !!this.crossFrom);
@@ -109,6 +112,7 @@ export class SongList {
   private closeMenu(): void {
     if (!this.menuOpenId) return;
     this.menuOpenId = null;
+    this.downloadOpen = false;
     this.render();
   }
 
@@ -117,6 +121,12 @@ export class SongList {
     const fromMenu = !!button.closest(".song-menu");
     if (action === "menu") {
       this.menuOpenId = this.menuOpenId === song.id ? null : song.id;
+      this.downloadOpen = false;
+      return this.render();
+    }
+    // Download › klappt die Formate auf, das Menü bleibt offen
+    if (action === "dl-sub") {
+      this.downloadOpen = !this.downloadOpen;
       return this.render();
     }
     // Menüpunkt gewählt → schließen, dann Aktion

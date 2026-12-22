@@ -300,6 +300,19 @@ button { font: inherit; cursor: pointer; }
 .song-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 8px 10px; border: 0; border-radius: 8px;
   background: transparent; color: var(--text); font: inherit; font-size: 13px; text-align: left; text-decoration: none; cursor: pointer; }
 .song-menu-item svg { flex: none; color: var(--muted); }
+/* Zweite Ebene (Download ›): klappt links neben dem Menü auf; schmal eingerückt im Menü */
+.song-submenu-wrap { position: relative; }
+.song-menu-item.has-sub .sub-arrow { margin-left: auto; color: var(--muted); font-size: 16px; line-height: 1; }
+.song-submenu-wrap.open > .has-sub { background: var(--accent-tint); }
+.song-submenu { display: none; position: absolute; right: 100%; top: -6px; z-index: 9; min-width: 200px;
+  padding: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--surface-2);
+  box-shadow: 0 16px 40px rgba(20, 10, 40, .55); }
+.song-submenu-wrap.open .song-submenu { display: flex; flex-direction: column; gap: 2px; }
+@media (hover: hover) and (min-width: 641px) { .song-submenu-wrap:hover .song-submenu { display: flex; flex-direction: column; gap: 2px; } }
+@media (max-width: 640px) {
+  .song-submenu { position: static; min-width: 0; padding: 0 0 0 14px; border: 0; background: transparent; box-shadow: none; }
+  .song-menu-item.has-sub .sub-arrow { transform: rotate(90deg); }
+}
 .song-menu-item:hover { background: var(--accent-tint); }
 .song-menu-item.on { color: var(--accent-soft); }
 .song-menu-item.danger { color: var(--error); }
