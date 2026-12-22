@@ -47,6 +47,8 @@ export class ApiClient {
   /** Neue Version(en) einer Spur einreihen; die alte bleibt erhalten. */
   createVersions(stemId: string, request: NewVersionRequest): Promise<Stem[]> { return this.send("POST", `/api/stems/${stemId}/versions`, request); }
   /** Neue Spur für einen Song mit Spuren (Mixer › + Spur); sie hört alle Spuren in ihrer gewählten Version. */
+  /** Neu singen: Demucs trennt (falls nötig), ACE-Step singt die Lyrics neu auf der Begleitung */
+  revoice(songId: string): Promise<Stem[]> { return this.send("POST", `/api/songs/${songId}/revoice`); }
   addTrack(songId: string, request: NewVersionRequest & { track: StemTrack }): Promise<Stem[]> { return this.send("POST", `/api/songs/${songId}/stems/add`, request); }
   /** Diese Version ihrer Spur hörbar machen (Mixer, Mix-Download, ZIP). */
   activateStem(stemId: string): Promise<Stem[]> { return this.send("PUT", `/api/stems/${stemId}/active`); }

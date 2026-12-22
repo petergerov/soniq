@@ -62,6 +62,19 @@ export class StemVersions {
     this.insert(songId, track, position, song.caption || (JSON.parse(song.params) as SongParams).caption || "", recipe, count, seed);
   }
 
+  /**
+   * Neue Version einer Spur, die gerade erst herausgelöst wird (Neu singen): der Worker trennt den Song zuerst und rechnet
+   * danach die Versionen, die Begleitung steht also bereit. Platz in der Liste wie die herausgelöste Spur.
+   */
+  enqueuePending(songId: string, track: StemTrack, recipe: VersionRecipe): void {
+    const { stems, songs } = this.deps;
+    const song = songs.find(songId);
+    if (!song) throw new AppError("not_found");
+    const own = stems.forSong(songId).filter((s) => s.status !== "error");
+    const position = own.find((s) => s.track === track)?.position ?? Math.max(-1, ...own.map((s) => s.position)) + 1;
+    this.insert(songId, track, position, song.caption || (JSON.parse(song.params) as SongParams).caption || "", recipe, 1);
+  }
+
   /** Caption und Seed stehen ab jetzt fest; ohne `seed` würfelt jede Version einen eigenen, sonst zählen sie hoch. */
   private insert(songId: string, track: StemTrack, position: number, styleCaption: string, recipe: VersionRecipe, count: number, seed?: number): void {
     const { stems } = this.deps;
@@ -98,8 +111,13 @@ export class StemVersions {
           continue;
         }
         if (stems.find(job.id)?.status !== "queued") continue;   // inzwischen abgebrochen oder gelöscht
-        stems.markRunning(job.id);
         const track = job.track as StemTrack;
+        // Ohne fertige andere Spur (Herauslösen gescheitert) gäbe es nichts zu begleiten
+        if (!stems.forSong(songId).some((s) => s.track !== track && s.status === "done")) {
+          stems.markError(job.id, "add_track_no_stems", nowIso());
+          continue;
+        }
+        stems.markRunning(job.id);
         const label = `${i + 1}/${jobs.length} ${track} v${job.version}`;
         progress(`${label} · ${elapsed()}`);
         try {

@@ -99,6 +99,7 @@ songList = new SongList({
   cancelExtract: (songId) => api.cancelExtract(songId),
   deleteAllStems: (songId) => api.deleteAllStems(songId),
   openMixer: (song) => router.go("mixer", song.id),
+  revoice: (songId) => api.revoice(songId),
   repaint: (song) => repaint.open(song),
   cover: (song) => { form.coverOf(song); router.go("generate"); },
 });

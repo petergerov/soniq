@@ -78,7 +78,9 @@ jazz, folk) and appears as **LeVo 2** under **Engine**. Like YuE2 it makes whole
 time signature; the length is a maximum (at most 4:30, without a length 3:00). It is very slow: on an M2 Pro about 17×
 the song's length, so a 3-minute song takes about 50 minutes, and it needs about 5.5 GB of memory while it runs. Its
 license allows research, education and private use only, so the Mac app, the Debian package, Arch and Windows do not
-include it. Background and measurements: [docs/levo2.md](docs/levo2.md).
+include it. Background and measurements: [docs/levo2.md](docs/levo2.md). For a different voice on a LeVo 2 (or YuE2)
+band, use the song's ⋮ menu › **Re-sing with ACE-Step**: Demucs splits the song and ACE-Step sings the lyrics again in
+time with the band; the original voice stays in the mixer as version 1.
 
 ## Usage
 

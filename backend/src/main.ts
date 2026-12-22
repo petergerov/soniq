@@ -10,6 +10,7 @@ import { registerFolderRoutes } from "./http/routes/folder-routes.ts";
 import { registerPresetRoutes } from "./http/routes/preset-routes.ts";
 import { registerSetupRoutes } from "./http/routes/setup-routes.ts";
 import { registerStemRoutes } from "./http/routes/stem-routes.ts";
+import { Revoice } from "./services/revoice.ts";
 import { registerSongRoutes } from "./http/routes/song-routes.ts";
 import { registerSystemRoutes } from "./http/routes/system-routes.ts";
 import { Router } from "./http/router.ts";
@@ -114,6 +115,7 @@ async function main(): Promise<void> {
   const apple = new AppleAudio(config.platform, join(config.dataDir, "tmp"));
   const extract = new ExtractTracks({ stems, songs, storage, stemsAvailable, demucs, decoder });
   const versions = new StemVersions({ stems, songs, storage, stemsAvailable });
+  const revoice = new Revoice({ stems, songs, extract, versions, stemsAvailable, demucsAvailable: (m) => demucs.available(m) });
   const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id) });
   const sources = new SourceAudio({ songs, storage });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
@@ -159,7 +161,7 @@ async function main(): Promise<void> {
   registerFolderRoutes(router, folderService, library);
   registerPresetRoutes(router, presets);
   registerSetupRoutes(router, setup);
-  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple });
+  registerStemRoutes(router, { stems: stemService, extract, versions, generation, jobs: worker, apple, revoice });
   registerSystemRoutes(router, { settings: settingsService, analysis, system, updates });
   const server = new HttpServer(router, new StaticFiles(config.frontendDir), log);
 

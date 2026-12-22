@@ -109,3 +109,6 @@ Beispiele zum Anhören (nicht im Repo): `tmp/levo2-prototype/`. Blindvergleich m
 2. Schnelleren VAE und Flow auf Metal (z. B. eigene Kernel für die Faltungen). Das ist Arbeit an der Engine selbst.
 3. Instrumentals und Tempo-Angaben im Stil („the bpm is 90“, wie in den Beschreibungen von SongGeneration) messen.
 4. Die Lizenz: Solange sie produktive Nutzung verbietet, kommt LeVo 2 nicht in Pakete von SONIQ.
+
+Eine andere Stimme auf der LeVo-Band: ⋮ › Neu singen mit ACE-Step (siehe [stems.md](stems.md#neu-singen-mit-ace-step)).
+YuE2-Gesang auf LeVo-Band funktioniert nicht, Messung ebenda.

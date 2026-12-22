@@ -34,6 +34,8 @@ export interface SongListDeps {
   cover: (song: Song) => void;
   /** Mixer öffnen (Waveforms, Mute, Solo, Versionen, Downloads) */
   openMixer: (song: Song) => void;
+  /** Neu singen mit ACE-Step (Demucs trennt vorher, falls nötig) */
+  revoice: (songId: string) => Promise<Stem[]>;
 }
 
 const DEFAULT_EXTRACT_COUNT: ExtractCount = 4;
@@ -166,6 +168,10 @@ export class SongList {
         await this.deps.store.refresh();
         return;
       case "mixer":
+        return this.deps.openMixer(song);
+      case "revoice":
+        await this.deps.revoice(song.id);
+        await this.deps.store.refresh();
         return this.deps.openMixer(song);
       case "repaint":
         return this.deps.repaint(song);

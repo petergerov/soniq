@@ -176,6 +176,23 @@ lassen sich löschen (✕). Der Song-Mix in der Bibliothek bleibt unverändert.
 Seed. ↻ an einer Version übernimmt Wünsche und Seed ins ✦-Feld. Gleich klingt die neue Version nur, wenn auch die übrigen
 Spuren (das Backing) und das Spuren-Modell dieselben sind. Versionen von vor dieser Änderung haben keinen Seed und kein ↻.
 
+### Neu singen mit ACE-Step
+
+**Wo:** ⋮ eines fertigen Songs mit gesungenen Lyrics → **Neu singen mit ACE-Step** (`POST /api/songs/:id/revoice`,
+`services/revoice.ts`).
+
+Gedacht für Songs von LeVo 2 oder YuE2: deren Band, die Stimme von ACE-Step. Die beiden Engines hören kein Audio, eine
+Stimme von YuE2 lässt sich deshalb nicht auf eine LeVo-Band legen (Versuch 2026-12-22: YuE2 als Cover nach der Partitur,
+die `yue-transcribe` aus dem LeVo-Song schrieb; Tempo nach Korrektur 86,3 statt 85,4 BPM, aber Vorspiel und Abschnitte in
+eigener Länge, Versatz je 15-s-Fenster zwischen −0,9 und +1,0 s). ACE-Step `lego` dagegen singt im Takt der Begleitung.
+
+**Ablauf in einem Klick:** Ohne Spuren reiht SONIQ das Herauslösen mit Demucs ein (htdemucs, sonst htdemucs_6s) und
+gleich dahinter eine neue Version der Gesangsspur; der Worker trennt zuerst und rechnet die Version im selben Auftrag
+(Backing = Drums, Bass, Rest, ohne die Originalstimme). Hat der Song schon Spuren, kommt nur die neue Version dazu (ohne
+Gesangsspur: + Spur Gesang). Danach öffnet sich der Mixer; die neue Stimme wird hörbar, sobald sie fertig ist, die
+Originalstimme bleibt Version 1. Scheitert das Trennen, bricht die Version mit „keine Spuren“ ab, statt a cappella zu
+singen. Gemessen mit einem 20-s-LeVo-Song: Trennen einige Sekunden, die Stimme gut 40 s.
+
 ---
 
 ## Technik kurz

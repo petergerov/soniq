@@ -5,6 +5,7 @@ import { StoredZip } from "../../infrastructure/zip-writer.ts";
 import { MAX_UPLOAD_BYTES } from "../../services/analysis-service.ts";
 import type { ExtractTracks } from "../../services/extract.ts";
 import type { GenerationService } from "../../services/generation-service.ts";
+import type { Revoice } from "../../services/revoice.ts";
 import type { JobRunner } from "../../services/generation-worker.ts";
 import type { StemService } from "../../services/stem-service.ts";
 import type { StemVersions } from "../../services/stem-versions.ts";
@@ -22,6 +23,7 @@ export interface StemRouteServices {
   jobs: JobRunner;
   /** Herunterladen in Apple-Formaten (macOS) */
   apple: AppleAudio;
+  revoice: Revoice;
 }
 
 export function registerStemRoutes(router: Router, s: StemRouteServices): void {
@@ -66,6 +68,12 @@ export function registerStemRoutes(router: Router, s: StemRouteServices): void {
       return s.stems.list(s.stems.songOf(params.id!));
     })
     .put("/api/stems/:id/active", ({ params }) => s.stems.activate(params.id!))
+    // Neu singen: Demucs trennt (falls nötig), ACE-Step singt die Lyrics neu auf der Begleitung
+    .post("/api/songs/:id/revoice", ({ params }) => {
+      s.revoice.start(params.id!);
+      s.jobs.wake();
+      return s.stems.list(params.id!);
+    })
     // Neue Spur für einen Song mit Spuren (Mixer › + Spur)
     .post("/api/songs/:id/stems/add", async ({ req, params }) => {
       const { track, count, seed, ...recipe } = parseAddTrack(await readJson(req));
