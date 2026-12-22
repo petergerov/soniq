@@ -119,7 +119,12 @@ jobs:
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "$DMG" --clobber
-            [ -n "$NOTE" ] && gh release edit "$TAG" --notes "$NOTE" || true
+            # Hinweis an die vorhandenen Release-Notizen anhängen (nicht ersetzen), nur einmal
+            BODY="$(gh release view "$TAG" --json body --jq .body)"
+            if [ -n "$NOTE" ] && ! printf '%s' "$BODY" | grep -qF "$NOTE"; then
+              printf '%s\n\n%s\n' "$BODY" "$NOTE" > "$RUNNER_TEMP/notes.md"
+              gh release edit "$TAG" --notes-file "$RUNNER_TEMP/notes.md"
+            fi
           else
             gh release create "$TAG" "$DMG" \
               --title "SONIQ ${{ steps.v.outputs.app }}" --generate-notes --notes "$NOTE"
