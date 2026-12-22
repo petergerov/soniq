@@ -106,7 +106,7 @@ songList = new SongList({
   openMixer: (song) => router.go("mixer", song.id),
   revoice: (songId) => api.revoice(songId),
   reband: (songId) => api.reband(songId),
-  midi: (songId) => api.songMidi(songId),
+  midi: (songId, source) => api.songMidi(songId, source),
   repaint: (song) => repaint.open(song),
   cover: (song) => { form.coverOf(song); router.go("generate"); },
 });

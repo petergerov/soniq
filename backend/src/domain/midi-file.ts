@@ -48,7 +48,7 @@ export function encodeMidi(song: MidiSong): Uint8Array {
   for (const track of song.tracks) {
     let channel = DRUM_CHANNEL;
     if (!track.drums) {
-      if (nextChannel === DRUM_CHANNEL) nextChannel++;
+      if (nextChannel % 16 === DRUM_CHANNEL) nextChannel++;
       channel = nextChannel % 16;
       nextChannel++;
     }

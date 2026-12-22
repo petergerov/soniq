@@ -93,11 +93,14 @@ your own `.safetensors` files go into `models/adapters`. Details: [docs/lora.md]
 
 **MIDI export (local Mac installation only):** `install.command` also builds the command line program of
 [audio.cpp](https://github.com/0xShug0/audio.cpp) with only [MuScriptor](https://github.com/muscriptor/muscriptor)
-(Kyutai and Mirelo, multi-instrument transcription) and downloads MuScriptor Medium (1.2 GB, checked by SHA-256). A song
-with tracks then has ⋮ › Download › **MIDI (from the tracks)**: MuScriptor writes each audible track of the mixer into
+(Kyutai and Mirelo, multi-instrument transcription) and downloads MuScriptor Medium (1.2 GB, checked by SHA-256). Every
+finished song then has ⋮ › Download › **MIDI (from the mix)**: MuScriptor listens to the whole song and assigns the notes
+to instruments itself. This works without tracks but misses more notes, above all vocals and bass. A song with tracks also
+has **MIDI (from the tracks)**: MuScriptor writes each audible track of the mixer into
 notes, looking only for the instruments that belong to it, and SONIQ puts them into one MIDI file with a track per
 instrument (named after the mixer track, General MIDI programs, drums on channel 10) in the song's tempo and time
-signature. The first export takes about 15–40 s per track (Metal), later ones come from a cache. Its license is
+signature. The first export takes up to about a minute per minute of song from the mix, and about 10 s to
+4 min per track (Metal); later ones come from a cache. Its license is
 CC BY-NC 4.0 (no commercial use), so the app and the packages do not include it. Details: [docs/midi.md](docs/midi.md).
 
 ## Usage

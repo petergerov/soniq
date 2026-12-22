@@ -109,9 +109,8 @@ async function main(): Promise<void> {
   // Services
   const stems = new StemRepository(db);
   const stemService = new StemService({ stems, songs, storage });
-  // MIDI-Export: MuScriptor (audio.cpp) je Spur, nur über install.command
+  // MIDI-Export: MuScriptor (audio.cpp) aus dem Mix oder je Spur, nur über install.command
   const muscriptor = new Muscriptor(config.muscriptorBin, config.muscriptorModelsDir, catalog.muscriptor.files, join(config.dataDir, "tmp"), config.platform);
-  const midi = new MidiService({ songs, stems, storage, muscriptor, cacheDir: join(config.dataDir, "midi-cache") });
   const stemsAvailable = () => Object.values(STEM_MODELS).some(modelInstalled);
   const trackByTrack = new TrackByTrack({ stems, songs, storage, removeStems: (id) => stemService.removeForSong(id) });
   const demucs = new DemucsSeparator({
@@ -119,6 +118,9 @@ async function main(): Promise<void> {
   });
   // MP3-Songs für Demucs: mp3-codec von acestep.cpp, in der fertigen Mac-App afconvert
   const decoder = new AudioDecoder({ codecBin: config.codecBin, tmpDir: join(config.dataDir, "tmp"), platform: config.platform });
+  const midi = new MidiService({
+    songs, stems, storage, muscriptor, decoder, tmpDir: join(config.dataDir, "tmp"), cacheDir: join(config.dataDir, "midi-cache"),
+  });
   // Apple-Formate (ALAC, AAC, AIFF) beim Herunterladen, nur macOS (afconvert)
   const apple = new AppleAudio(config.platform, join(config.dataDir, "tmp"));
   const extract = new ExtractTracks({ stems, songs, storage, stemsAvailable, demucs, decoder });

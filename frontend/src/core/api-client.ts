@@ -1,5 +1,5 @@
 // Typisierter Zugriff auf die HTTP-API des Backends. Einzige Stelle, die fetch() für /api benutzt.
-import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, NewVersionRequest, Preset, PresetValues, QueueInfo, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
+import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, MidiSource, NewVersionRequest, Preset, PresetValues, QueueInfo, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
 
 export class ApiError extends Error {
   override name = "ApiError";
@@ -131,9 +131,9 @@ export class ApiClient {
     return this.send("POST", "/api/analyze", body);
   }
 
-  /** MIDI aus den Spuren eines Songs (MuScriptor; beim ersten Mal dauert es je Spur 15–40 s) */
-  async songMidi(id: string): Promise<{ blob: Blob; name: string }> {
-    const r = await fetch(`/api/songs/${encodeURIComponent(id)}/midi`, { headers: { "X-Lang": this.lang() } });
+  /** MIDI aus dem Mix oder den Spuren eines Songs (MuScriptor; dauert beim ersten Mal) */
+  async songMidi(id: string, source: MidiSource): Promise<{ blob: Blob; name: string }> {
+    const r = await fetch(`/api/songs/${encodeURIComponent(id)}/midi?source=${source}`, { headers: { "X-Lang": this.lang() } });
     if (!r.ok) throw await this.error(r);
     const disposition = r.headers.get("content-disposition") ?? "";
     const encoded = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];

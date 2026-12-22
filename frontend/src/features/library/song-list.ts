@@ -1,5 +1,5 @@
 // Songliste der Bibliothek: zeichnet die Zeilen und setzt Klicks in Befehle um.
-import { extractPreset, type DemucsModel, type ExtractCount, type ExtractRequest, type Separator, type Song, type Stem, type StemTrack } from "../../../../shared/api.ts";
+import { extractPreset, type DemucsModel, type ExtractCount, type ExtractRequest, type MidiSource, type Separator, type Song, type Stem, type StemTrack } from "../../../../shared/api.ts";
 import { confirmDialog, errorDialog } from "../../core/dialogs.ts";
 import { byId, closest, labelIconButtons, PressGuard, setHtml } from "../../core/dom.ts";
 import { formatDuration } from "../../core/format.ts";
@@ -39,8 +39,8 @@ export interface SongListDeps {
   revoice: (songId: string) => Promise<Stem[]>;
   /** Neue Band mit ACE-Step (Demucs trennt vorher in 6 Spuren) */
   reband: (songId: string) => Promise<Stem[]>;
-  /** MIDI aus den Spuren schreiben lassen (MuScriptor) */
-  midi: (songId: string) => Promise<{ blob: Blob; name: string }>;
+  /** MIDI aus dem Mix oder den Spuren schreiben lassen (MuScriptor) */
+  midi: (songId: string, source: MidiSource) => Promise<{ blob: Blob; name: string }>;
 }
 
 const DEFAULT_EXTRACT_COUNT: ExtractCount = 4;
@@ -202,7 +202,9 @@ export class SongList {
       case "download":
         return; // <a href> lädt selbst; Menü ist schon zu
       case "midi":
-        return this.exportMidi(song);
+        return this.exportMidi(song, "tracks");
+      case "midi-mix":
+        return this.exportMidi(song, "mix");
       case "fav": return store.toggleFavorite(song);
       case "hide": return store.toggleHidden(song);
       case "retry": return store.retry(song.id);
@@ -216,13 +218,13 @@ export class SongList {
   }
 
   /** MIDI schreiben lassen und herunterladen; die Zeile zeigt solange die Zeit. Fehler zeigt handleAction. */
-  private async exportMidi(song: Song): Promise<void> {
+  private async exportMidi(song: Song, source: MidiSource): Promise<void> {
     if (this.midiBusy.has(song.id)) return;
     this.midiBusy.set(song.id, Date.now());
     this.midiTimer ??= window.setInterval(() => this.refresh(), 1000);
     this.refresh();
     try {
-      const { blob, name } = await this.deps.midi(song.id);
+      const { blob, name } = await this.deps.midi(song.id, source);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;

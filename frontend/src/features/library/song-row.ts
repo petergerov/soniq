@@ -33,7 +33,7 @@ export interface SongRowContext {
   demucsMp3: boolean;
   /** macOS: Herunterladen als ALAC, AAC, AIFF */
   appleAudio: boolean;
-  /** MIDI-Export eingerichtet (MuScriptor): bei Songs mit fertigen Spuren unter Download › MIDI */
+  /** MIDI-Export eingerichtet (MuScriptor): unter Download › MIDI, aus dem Mix und bei fertigen Spuren auch daraus */
   midiAvailable: boolean;
   /** MIDI dieses Songs wird gerade geschrieben: Text mit der verstrichenen Zeit */
   midiStatus: string | null;
@@ -160,6 +160,10 @@ function downloadMenu(song: Song, ctx: SongRowContext): string {
     // YuE2: die Partitur, die das Modell vor dem Singen geschrieben hat (ABC, z. B. in MuseScore oder abcjs öffnen)
     song.result_meta?.abc
       ? link(`data:text/vnd.abc;charset=utf-8,${encodeURIComponent(song.result_meta.abc)}`, t("score_dl"), `${fileBase(song)}.abc`)
+      : "",
+    // MIDI aus dem fertigen Song (MuScriptor ordnet die Instrumente selbst zu), auch ohne Spuren
+    ctx.midiAvailable && demucsReadable(song.file, ctx.demucsMp3)
+      ? `<button type="button" class="song-menu-item" data-a="midi-mix" role="menuitem">${esc(t("midi_mix_dl"))}</button>`
       : "",
     // MIDI aus den hörbaren Spuren des Mixers (MuScriptor); dauert beim ersten Mal, die Zeile zeigt die Zeit
     ctx.midiAvailable && song.stems > 0 && !song.stems_pending

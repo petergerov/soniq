@@ -127,6 +127,34 @@ export function playableNotes(notes: readonly TranscribedNote[]): TranscribedNot
   });
 }
 
+/** Verwandte Instrumente, zwischen denen MuScriptor im Mix schwankt; alle übrigen stehen für sich. */
+const FAMILIES: readonly string[][] = [STEM_INSTRUMENTS.bass!, GUITARS, KEYS, SYNTHS, STRINGS, BRASS, WOODWINDS];
+
+/**
+ * MIDI-Spuren aus dem gemischten Song: eine je erkanntem Instrument, Schlagzeug und Bass zuerst, dann nach Notenzahl.
+ * Doppelungen fallen nur innerhalb einer Familie weg: Spielen Klavier und Geige dieselbe Note, ist das im Mix echt
+ * (und Tonhöhen des Schlagzeugs sind gar keine Töne).
+ */
+export function midiTracksOfMix(notes: TranscribedNote[]): MidiTrack[] {
+  const groups = new Map<string, TranscribedNote[]>();
+  for (const n of playableNotes(notes)) {
+    const family = FAMILIES.findIndex((f) => f.includes(n.instrument));
+    const key = family < 0 ? n.instrument : `family ${family}`;
+    groups.set(key, [...(groups.get(key) ?? []), n]);
+  }
+  const tracks = [...groups.values()].flatMap((group) => {
+    const instrument = group[0]!.instrument;
+    const label = INSTRUMENT_LABEL[instrument] ?? instrument.replace(/_/g, " ");
+    const parts = midiTracksOf(label, group);
+    // Mehrere Instrumente einer Familie heißen „<erstes> · <Instrument>“: im Mix genügt das Instrument
+    return parts.map((p) => ({ ...p, name: p.name.split(" · ").pop()! }));
+  });
+  const rank = (t: MidiTrack) => (t.drums ? 0 : t.program === 32 || t.program === 33 ? 1 : 2);
+  return tracks
+    .sort((a, b) => rank(a) - rank(b) || b.notes.length - a.notes.length)
+    .map((t) => ({ ...t, name: t.name.charAt(0).toUpperCase() + t.name.slice(1) }));
+}
+
 /** MIDI-Spuren einer Mixer-Spur: eine je erkanntem Instrument, benannt nach der Spur (und dem Instrument, wenn mehrere). */
 export function midiTracksOf(label: string, notes: TranscribedNote[]): MidiTrack[] {
   const groups = new Map<string, TranscribedNote[]>();

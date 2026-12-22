@@ -1,6 +1,12 @@
 # MIDI-Export mit MuScriptor
 
-⋮ › Download › **MIDI (aus den Spuren)** schreibt die hörbaren Spuren des Mixers als MIDI. Vorbild ist
+⋮ › Download bietet zwei Wege:
+
+- **MIDI (aus dem Mix)** gibt es bei jedem fertigen Song. MuScriptor hört den ganzen Song und ordnet die Noten selbst den
+  Instrumenten zu. Schneller, aber es fehlen mehr Noten, vor allem Gesang und Bass.
+- **MIDI (aus den Spuren)** schreibt die hörbaren Spuren des Mixers einzeln. Genauer, braucht aber fertige Spuren.
+
+Vorbild ist
 [YuE2-Studio](https://github.com/timoncool/YuE2-Studio), das dafür ebenfalls MuScriptor in audio.cpp benutzt.
 
 ## Aufbau
@@ -21,7 +27,10 @@
   - `services/midi-service.ts` (`GET /api/songs/:id/midi`) fügt die Spuren zusammen und legt die Noten jeder Spur in
     `data/midi-cache/<Spur-ID>-<Modell>.json` ab: ein zweiter Download oder eine andere Version einer Spur rechnet nur
     das Neue.
-- **Oberfläche:** Der Eintrag erscheint bei Songs mit fertigen Spuren, wenn `midi_available` gesetzt ist. Während
+  - Aus dem Mix (`?source=mix`): ein Aufruf ohne Vorgabe der Instrumente, eine MIDI-Spur je erkanntem Instrument. Gleiche
+    Noten zur selben Zeit fallen nur innerhalb einer Familie weg (E- und Kontrabass), denn Klavier und Geige können sie
+    wirklich zusammen spielen. MP3 wird vorher zu WAV. Zwischenspeicher `mix-<Song-ID>-<Größe>-<Änderungszeit>-<Modell>.json`.
+- **Oberfläche:** Der Eintrag „aus den Spuren“ erscheint bei Songs mit fertigen Spuren, „aus dem Mix“ bei allen, wenn `midi_available` gesetzt ist. Während
   MuScriptor rechnet, zeigt die Zeile „MIDI wird geschrieben … m:ss“.
 
 ## Messung (M2 Pro, Metal, Medium)
@@ -34,6 +43,18 @@
 
 Small (103 M) war beim Bass gleich schnell und beim Schlagzeug gut doppelt so schnell; Medium ist die Vorgabe wie bei
 YuE2-Studio.
+
+## Mix und Spuren im Vergleich (Medium, Noten nach den Filtern)
+
+| Song | Weg | Zeit | Schlagzeug | Bass | Gesang |
+|---|---|---|---|---|---|
+| ACE-Step 2:00, Demucs 4 Spuren | Mix | 59 s | 475 | 71 | 78 |
+| | Spuren | 41 s | 650 | 340 | 219 |
+| ACE-Step-Cover 2:28, Demucs 6 Spuren | Mix | 114 s | 788 | 330 | 0 |
+| | Spuren | 389 s | 1471 | 694 | 339 |
+
+Mehr Noten heißt nicht automatisch richtiger (Übersprechen), beide Wege wurden nicht nach Gehör bewertet. Gitarre
+findet der Mix-Weg viel, sie zieht aber offenbar auch Noten anderer Instrumente an.
 
 ## Beobachtungen
 
