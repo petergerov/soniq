@@ -67,10 +67,11 @@ export interface LoraList {
 
 /**
  * Engine eines Songs: ACE-Step 1.5 (acestep.cpp, alle Funktionen), YuE2 (yue2.cpp, nur ganze Songs; schreibt erst
- * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst) oder LeVo 2 (LeVo2.cpp, nur ganze Songs,
- * warmer Band-Klang, sehr langsam; Lizenz nur für Forschung und privat, darum nur über den Installer).
+ * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst), LeVo 2 (LeVo2.cpp, nur ganze Songs,
+ * warmer Band-Klang, sehr langsam; Lizenz nur für Forschung und privat, darum nur über den Installer) oder Stable Audio 3
+ * Medium ("stable", audio.cpp, nur ganze Instrumentals, sehr schnell; nur über den Installer).
  */
-export const MUSIC_ENGINES = ["ace", "yue2", "levo2"] as const;
+export const MUSIC_ENGINES = ["ace", "yue2", "levo2", "stable"] as const;
 export type MusicEngineId = (typeof MUSIC_ENGINES)[number];
 
 /** Parameter, mit denen ein Song erzeugt wurde (so an den Modellserver geschickt). */
@@ -215,7 +216,7 @@ export interface GenerateRequest extends Sampling, LoraChoice {
   tracks?: StemTrack[];
   /** Bei mode "cover" */
   cover?: CoverSettings;
-  /** Fehlt = ACE-Step; YuE2 und LeVo 2 nur mit mode "full" (siehe SettingsView.yue2_available, levo2_available) */
+  /** Fehlt = ACE-Step; "stable" nur für Instrumentals; YuE2 und LeVo 2 nur mit mode "full" (siehe SettingsView.yue2_available, levo2_available) */
   engine?: MusicEngineId;
   group_id?: string | null;
   folder_id?: string | null;
@@ -480,6 +481,8 @@ export interface SettingsView extends Settings {
   yue2_supported: boolean;
   /** LeVo 2 ist eingerichtet (levo-cli, levo-render und Modelle, nur über den Installer): die Engine ist wählbar */
   levo2_available: boolean;
+  /** Stable Audio 3 ist eingerichtet (audiocpp_cli mit stable_audio und Modell, nur über den Installer) */
+  stable_available?: boolean;
   /** MIDI-Export eingerichtet (MuScriptor über den Installer): ⋮ › Download › MIDI aus dem Mix, bei Songs mit Spuren auch daraus */
   midi_available?: boolean;
 }

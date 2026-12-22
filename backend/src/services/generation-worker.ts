@@ -32,6 +32,8 @@ export interface GenerationWorkerDeps {
   yue2Factory: MusicEngineFactory;
   /** Dritte Engine LeVo 2 (nur ganze Songs mit params.engine "levo2") */
   levo2Factory: MusicEngineFactory;
+  /** Vierte Engine Stable Audio 3 (nur Instrumentals mit params.engine "stable") */
+  stableAudioFactory: MusicEngineFactory;
   keepAwake: KeepAwake;
   /** "Spur für Spur" (Songs mit params.mode "tracks") */
   trackByTrack: TrackByTrack;
@@ -123,8 +125,9 @@ export class GenerationWorker implements JobRunner {
         songs.markDone(songId, { file: result.file, engine: `${engine.name}+${params.mode}`, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
         return;
       }
-      if (params.engine === "yue2" || params.engine === "levo2") {
-        const other = (params.engine === "yue2" ? this.deps.yue2Factory : this.deps.levo2Factory)(settings);
+      if (params.engine && params.engine !== "ace") {
+        const factories = { yue2: this.deps.yue2Factory, levo2: this.deps.levo2Factory, stable: this.deps.stableAudioFactory };
+        const other = factories[params.engine](settings);
         // Cover mit YuE2: Partitur der Vorlage statt einer eigenen
         const cover = params.engine === "yue2" && hasCover(params);
         const result = cover

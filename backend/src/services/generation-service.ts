@@ -3,6 +3,7 @@ import { MIN_REPAINT_SECONDS, type CoverSettings, type LoraChoice, type MusicEng
 import { AppError } from "../domain/errors.ts";
 import { newId, randomSeed } from "../domain/ids.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
+import { isInstrumental } from "../domain/yue2-request.ts";
 import { sourceFileName, VOCAL_TRACKS } from "../domain/stem.ts";
 import type { FolderRepository } from "../infrastructure/folder-repository.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
@@ -32,7 +33,7 @@ export interface GenerateCommand {
   lmTemperature: number | null;
   groupId: string | null;  // für "weitere Variante" einer bestehenden Gruppe
   folderId: string | null; // Ordner der Bibliothek, in dem die neuen Songs landen
-  engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs
+  engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs, "stable" nur für Instrumentals
   mode: GenerationMode;    // "tracks" = Spur für Spur (siehe services/track-by-track.ts)
   tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
   cover: CoverSettings | null;     // bei "cover"
@@ -83,6 +84,8 @@ export interface GenerationServiceDeps {
   yue2CoverAvailable: () => boolean;
   /** Dritte Engine LeVo 2 eingerichtet (Programme und Modelle)? */
   levo2Available: () => boolean;
+  /** Vierte Engine Stable Audio 3 eingerichtet (Programm und Modell)? */
+  stableAudioAvailable: () => boolean;
   sources: SourceAudio;
   loras: Pick<LoraService, "check" | "installed">;
 }
@@ -103,7 +106,7 @@ export class GenerationService {
     const caption = buildCaption(cmd.style, cmd.prompt, cmd.caption);
     if (!caption) throw new AppError("invalid", "no_prompt");
     const lyrics = cmd.instrumental ? INSTRUMENTAL : cmd.lyrics.trim();
-    if (cmd.engine === "yue2" || cmd.engine === "levo2") return this.enqueueOther(cmd.engine, cmd, caption, lyrics);
+    if (cmd.engine !== "ace") return this.enqueueOther(cmd.engine, cmd, caption, lyrics);
     // Spur für Spur: Gesangsspuren nur bei Songs mit Gesang; braucht das Spuren-Modell
     const tracks = cmd.mode === "tracks" ? cmd.tracks.filter((t) => !cmd.instrumental || !VOCAL_TRACKS.includes(t)) : [];
     if (cmd.mode === "tracks") {
@@ -161,18 +164,21 @@ export class GenerationService {
    * in seine Partitur), die Regler von ACE-Step (Iterationen, Varianz, Sampling) gibt es nicht; gespeichert wird nur,
    * was die Engine bekommt. Leere Lyrics bei einem Song mit Gesang: Der Worker lässt sie vorher vom Sprachmodell von
    * ACE-Step schreiben. Cover mit YuE2: Länge von der Vorlage, Tempo aus dem Formular oder von ihr (setzt der Worker
-   * in die Partitur, die der Transkriptor schreibt).
+   * in die Partitur, die der Transkriptor schreibt). Stable Audio: nur Instrumentals, Tempo und Tonart gehen in den Prompt.
    */
-  private async enqueueOther(engine: "yue2" | "levo2", cmd: GenerateCommand, caption: string, lyrics: string): Promise<GenerateResponse> {
+  private async enqueueOther(engine: Exclude<MusicEngineId, "ace">, cmd: GenerateCommand, caption: string, lyrics: string): Promise<GenerateResponse> {
     const yueCover = engine === "yue2" && cmd.mode === "cover" && !!cmd.cover;
     if (cmd.mode !== "full" && !yueCover) throw new AppError("invalid", `${engine}_full_only`);
-    const available = engine === "yue2" ? this.deps.yue2Available() : this.deps.levo2Available();
-    if (!available) throw new AppError("bad_request", `${engine}_missing`);
+    const stable = engine === "stable";
+    if (stable && !(cmd.instrumental || (lyrics && isInstrumental(lyrics)))) throw new AppError("invalid", "stable_instrumental_only");
+    const available = { yue2: this.deps.yue2Available, levo2: this.deps.levo2Available, stable: this.deps.stableAudioAvailable };
+    if (!available[engine]()) throw new AppError("bad_request", `${engine}_missing`);
     if (yueCover && !this.deps.yue2CoverAvailable()) throw new AppError("bad_request", "yue2_cover_missing");
     const cover = yueCover && cmd.cover ? await this.deps.sources.check(cmd.cover.source) : null;
     const base: Omit<SongParams, "seed"> = {
       prompt: cmd.prompt, style: cmd.style, caption, lyrics, duration: cover?.ref.duration || cmd.duration,
-      bpm: cover ? cmd.bpm || cover.meta.bpm || 0 : 0, keyscale: "", timesignature: "", vocal_language: cmd.vocalLanguage,
+      bpm: cover ? cmd.bpm || cover.meta.bpm || 0 : stable ? cmd.bpm : 0, keyscale: stable ? cmd.keyscale : "", timesignature: "",
+      vocal_language: stable ? "" : cmd.vocalLanguage,
       inference_steps: 0, engine,
       ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };

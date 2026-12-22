@@ -4,7 +4,8 @@ Create your own songs locally – no limits, no subscription, no cloud.
 A web interface for [ACE-Step 1.5](https://github.com/ace-step/ACE-Step-1.5) via
 [acestep.cpp](https://github.com/ServeurpersoCom/acestep.cpp), optionally with [YuE2](https://huggingface.co/m-a-p/YuE2-3B)
 via [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp) as a second engine and, in the local Mac installation,
-[LeVo 2](https://github.com/tencent-ailab/SongGeneration) via [LeVo2.cpp](https://github.com/ckadirt/LeVo2.cpp) as a third.
+[LeVo 2](https://github.com/tencent-ailab/SongGeneration) via [LeVo2.cpp](https://github.com/ckadirt/LeVo2.cpp) as a third
+and optionally [Stable Audio 3](https://huggingface.co/stabilityai/stable-audio-3-medium) for fast instrumentals.
 
 - **Mac** (Apple Silicon, Metal): this page. Detailed guide with pictures: **[docs/guide](docs/guide/README.md)**
 - **Windows** (NVIDIA, CUDA/Vulkan): **[README-WINDOWS.md](README-WINDOWS.md)**
@@ -86,6 +87,12 @@ include it. Background and measurements: [docs/levo2.md](docs/levo2.md). For a d
 band, use the song's ⋮ menu › **Re-sing with ACE-Step**: Demucs splits the song and ACE-Step sings the lyrics again in
 time with the band; the original voice stays in the mixer as version 1. The other way round, **New band with
 ACE-Step** keeps the voice (for example from YuE2) and has ACE-Step play new drums, bass, guitar and keyboard to it.
+
+**Fourth engine Stable Audio 3 (optional, local Mac installation only):** `./install.command --stable-audio` builds
+[audio.cpp](https://github.com/0xShug0/audio.cpp) with Stable Audio and downloads Stable Audio 3 Medium (3.6 GB, checked
+by SHA-256). It appears as **Stable Audio** under **Engine** and makes instrumentals only, very fast: about 12 s per
+minute of music on an M2 Pro. Tempo and key go into the prompt, prompts work in English only. Details:
+[docs/stable-audio.md](docs/stable-audio.md).
 
 **LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Five can be downloaded
 there (guitar, drums, piano, 90s trance, ambient; Apache 2.0 or MIT, about 330 MB each, they need the XL sound model),
@@ -204,8 +211,8 @@ node --disable-warning=ExperimentalWarning backend/src/main.ts --port 8765
 | `shared/api.ts` | HTTP API types, shared by backend and frontend |
 | `runtime/` | Portable Node.js runtime (and on the Mac possibly cmake), from the installer, not in the repo |
 | `docs/guide/` | Guide with pictures (Markdown). `capture.py` takes the screenshots in `images/` from the running app (`uv run --with websockets python docs/guide/capture.py`) |
-| `engine/` | acestep.cpp model server, demucs.cpp, optionally yue2.cpp, and LeVo2.cpp on the Mac (from the installer, not in the repo) |
-| `models/` | GGUF models, YuE2 under `models/yue2/`, LeVo 2 under `models/levo2/` (from the installer, not in the repo) |
+| `engine/` | acestep.cpp model server, demucs.cpp, optionally yue2.cpp, and LeVo2.cpp and audio.cpp on the Mac (from the installer, not in the repo) |
+| `models/` | GGUF models, YuE2 under `models/yue2/`, LeVo 2 under `models/levo2/`, Stable Audio under `models/stable-audio/` (from the installer, not in the repo) |
 | `data/` | Songs, database, logs, `engine.conf` (not in the repo) |
 
 ## Development
@@ -288,6 +295,10 @@ songs they make, companies need their own license. yue2.cpp is MIT. The GGUF mod
 LeVo 2 (local Mac installation only) and LeVo2.cpp fall under the SongGeneration license by Tencent: research,
 education and private use only, no commercial or production use. The GGUF models come from
 [ckadirt/LeVo2-GGUF](https://huggingface.co/ckadirt/LeVo2-GGUF).
+
+Stable Audio 3 (optional, local Mac installation only) falls under the Stability AI Community License: free, also for
+commercial use, up to 1 million US dollars annual revenue; you accept it yourself. The GGUF model comes from
+[audio-cpp/audio.cpp-gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf). audio.cpp is Apache 2.0.
 
 ## License
 

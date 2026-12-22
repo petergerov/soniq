@@ -1,4 +1,4 @@
-// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Klangmodell, Spuren-Modell, Demucs, YuE2, LeVo 2, Ausgabeformat, Song-Ordner.
+// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Klangmodell, Spuren-Modell, Demucs, YuE2, LeVo 2, Stable Audio, Ausgabeformat, Song-Ordner.
 import type { OutputFormat } from "../../../../shared/api.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";
@@ -126,6 +126,9 @@ export class SettingsDialog {
     // LeVo 2: nur in der lokalen Installation (Lizenz), nie in der fertigen App
     byId("levo2Field").hidden = s.packaged && !s.levo2_available;
     byId("levo2State").textContent = this.t(s.levo2_available ? "levo2_ok" : "levo2_missing_install");
+    // Stable Audio: ebenso nur in der lokalen Installation
+    byId("stableField").hidden = s.packaged && !s.stable_available;
+    byId("stableState").textContent = this.t(s.stable_available ? "stable_ok" : "stable_missing_install");
     this.onOpen();
     this.dialog.showModal();
   }

@@ -35,6 +35,8 @@ export interface SettingsServiceDeps {
   levo2: Levo2Install;
   /** MIDI-Export mit MuScriptor (nur über den Installer) */
   midiAvailable: () => boolean;
+  /** Vierte Engine Stable Audio 3 (nur über den Installer) */
+  stableAudioAvailable: () => boolean;
 }
 
 const POSITIVE_NUMBERS = ["timeout_minutes", "poll_interval"] as const;
@@ -66,6 +68,7 @@ export class SettingsService {
       yue2_cover: this.deps.yue2.coverAvailable(),
       yue2_supported: this.deps.yue2.supported(),
       levo2_available: this.deps.levo2.available(),
+      stable_available: this.deps.stableAudioAvailable(),
       midi_available: this.deps.midiAvailable(),
     };
   }

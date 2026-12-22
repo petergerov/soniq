@@ -21,6 +21,8 @@ export class LyricsEditor {
   private readonly switches = document.querySelectorAll<HTMLButtonElement>("[data-vocals]");
   /** Eigene Lyrics, solange auf Instrumental umgeschaltet ist */
   private stash = "";
+  /** Die Engine kann keinen Gesang: wie Instrumental, die eigene Wahl und die Lyrics bleiben für die anderen Engines */
+  private vocalsUnavailable = false;
 
   constructor(el: LyricsElements, t: Translate) {
     this.el = el;
@@ -32,7 +34,15 @@ export class LyricsEditor {
   }
 
   get instrumental(): boolean {
-    return this.el.instrumental.checked;
+    return this.vocalsUnavailable || this.el.instrumental.checked;
+  }
+
+  /** Kann die Engine singen? Ohne Gesang verschwindet die Wahl Instrumental / Song. */
+  setVocalsAvailable(available: boolean): void {
+    byId("lyricsBox").hidden = !available;
+    if (this.vocalsUnavailable === !available) return;
+    this.vocalsUnavailable = !available;
+    this.sync();
   }
 
   /** Lyrics für die Anfrage ("" = instrumental oder automatisch). */

@@ -1,7 +1,7 @@
-// Engine: ACE-Step, YuE2 oder LeVo 2. Die Auswahl erscheint nur, wenn neben ACE-Step mindestens eine weitere Engine
-// eingerichtet ist (YuE2: Einstellungen › YuE2, LeVo 2: install.command); Knöpfe fehlender Engines sind ausgeblendet.
+// Engine: ACE-Step, YuE2, LeVo 2 oder Stable Audio. Die Auswahl erscheint nur, wenn neben ACE-Step mindestens eine weitere Engine
+// eingerichtet ist (YuE2: Einstellungen › YuE2, LeVo 2 und Stable Audio: install.command); Knöpfe fehlender Engines sind ausgeblendet.
 // Die Wahl wird pro Browser gemerkt. YuE2 und LeVo 2 erzeugen nur ganze Songs und wählen Tempo, Tonart und Takt
-// selbst: das Formular blendet dann aus, was sie nicht nutzen (siehe GeneratorForm.engineChanged).
+// selbst, Stable Audio nur Instrumentals: das Formular blendet dann aus, was sie nicht nutzen (siehe GeneratorForm.engineChanged).
 import { MUSIC_ENGINES, type MusicEngineId } from "../../../../shared/api.ts";
 import { byId } from "../../core/dom.ts";
 import { storage } from "../../core/storage.ts";

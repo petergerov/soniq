@@ -85,6 +85,11 @@ AUDIOCPP_REV="893a499202095857501d0e76e9a93eab956a33fb"
 AUDIOCPP_DIR="$ROOT/engine/audio.cpp"
 MUSCRIPTOR_HF="https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/3992b70f14da9eea86d85097c0105619177096c2/MuScriptor-Small-GGUF"
 MUSCRIPTOR_FILES="muscriptor-medium-f32.gguf:1228:24302a7d9c6a78c1db2ca0d29c6e48c9fddbf35ff937f56358b0b125d2250ce9"
+# Vierte Engine Stable Audio 3 Medium (Stability AI, nur Instrumentals), ebenfalls mit audio.cpp (eigener Build, nur
+# stable_audio). Stability AI Community License: frei bis 1 Mio. US-Dollar Jahresumsatz, muss man selbst annehmen; darum
+# nur auf Wunsch (install.command --stable-audio) und nicht in Mac-App und Paketen. Modell unter stable-audio/.
+STABLE_AUDIO_HF="https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/3992b70f14da9eea86d85097c0105619177096c2/Stable-Audio-3-Medium-GGUF"
+STABLE_AUDIO_FILES="stable-audio-3-medium-q8_0.gguf:3583:d239eba564bd049b6fc0b103ee51cf179dc1a836ac7904c0d50088c6d45018a3"
 SERVER_ENTRY="$ROOT/backend/src/main.ts"
 NODE_FLAGS="--disable-warning=ExperimentalWarning"
 
@@ -411,14 +416,16 @@ fetch_models() {
   done
 }
 
-# --- MIDI-Export: MuScriptor in audio.cpp ------------------------------------------
+# --- audio.cpp: MIDI-Export (MuScriptor) und Stable Audio 3 ------------------------------------------
 MUSCRIPTOR_MODELS="$MODELS/muscriptor"
 AUDIOCPP_BUILD="$AUDIOCPP_DIR/build/muscriptor"
+STABLE_AUDIO_MODELS="$MODELS/stable-audio"
+STABLE_AUDIO_BUILD="$AUDIOCPP_DIR/build/stable-audio"
 
-# audiocpp_cli nur mit MuScriptor nach $AUDIOCPP_BUILD/bin bauen (Metal auf dem Mac, Shader eingebettet; ohne OpenMP,
-# das Apple-clang nicht mitbringt), sofern dort nicht schon AUDIOCPP_REV liegt. [cmake-Optionen] Ausgabe nach stdout.
-muscriptor_build() {
-  local B="$AUDIOCPP_BUILD"
+# audiocpp_cli mit einem MODELL (Name wie in AUDIOCPP_MODELS) nach ORDNER/bin bauen (Metal auf dem Mac, Shader eingebettet; ohne OpenMP,
+# das Apple-clang nicht mitbringt), sofern dort nicht schon AUDIOCPP_REV liegt. ORDNER MODELL [cmake-Optionen] Ausgabe nach stdout.
+audiocpp_build() {
+  local B="$1" MODEL="$2"; shift 2
   if [ -x "$B/bin/audiocpp_cli" ] && [ "$(cat "$B/.soniq-stamp" 2>/dev/null)" = "$AUDIOCPP_REV" ]; then
     return 0
   fi
@@ -429,10 +436,18 @@ muscriptor_build() {
     && { git cat-file -e "$AUDIOCPP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
     && git checkout --quiet "$AUDIOCPP_REV" ) || return 1
   rm -rf "$B"
-  cmake -S "$AUDIOCPP_DIR" -B "$B" -DCMAKE_BUILD_TYPE=Release -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS=muscriptor \
+  cmake -S "$AUDIOCPP_DIR" -B "$B" -DCMAKE_BUILD_TYPE=Release -DAUDIOCPP_MODEL_SET=custom -DAUDIOCPP_MODELS="$MODEL" \
       -DENGINE_ENABLE_OPENMP=OFF "$@" \
     && cmake --build "$B" --config Release --target audiocpp_cli -j "$(getconf _NPROCESSORS_ONLN)" \
     && echo "$AUDIOCPP_REV" > "$B/.soniq-stamp"
+}
+
+muscriptor_build() { audiocpp_build "$AUDIOCPP_BUILD" muscriptor "$@"; }
+stable_audio_build() { audiocpp_build "$STABLE_AUDIO_BUILD" stable_audio "$@"; }
+
+# Stable-Audio-Modell nach $MODELS/stable-audio laden und prüfen. Rückgabe 1 bei Fehler.
+stable_audio_models() {
+  fetch_models "$STABLE_AUDIO_MODELS" "$STABLE_AUDIO_HF" "$STABLE_AUDIO_FILES"
 }
 
 # MuScriptor-Modell nach $MODELS/muscriptor laden und prüfen. Rückgabe 1 bei Fehler.

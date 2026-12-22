@@ -173,7 +173,7 @@ function refreshStemsAvailable(): void {
     store.midiAvailable = s.midi_available ?? false;
     replace.setAvailable(s.stems_available);
     form.setStemsAvailable(s.stems_available);
-    form.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false);
+    form.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false, s.stable_available ?? false);
     songList.render();
   }, () => {});
 }

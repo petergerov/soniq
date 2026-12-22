@@ -9,6 +9,8 @@
 #            --stems      zusätzlich das Spuren-Modell laden (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
 #            --xl-stems   zusätzlich das XL-Spuren-Modell laden (5,3 GB, in den Einstellungen wählbar)
 #            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (5,3 GB mit den Modellen für Cover, im Formular unter „Engine“)
+#            --stable-audio  zusätzlich die vierte Engine Stable Audio 3 bauen und laden (3,6 GB, nur Instrumentals; wer das
+#                         angibt, nimmt die Stability AI Community License an)
 #            --no-start   App am Ende nicht starten
 #
 # Immer dabei: die dritte Engine LeVo 2 (LeVo2.cpp, 6,3 GB, im Formular unter „Engine“). Ihre Lizenz erlaubt nur
@@ -17,7 +19,7 @@
 source "$(dirname "$0")/scripts/common.sh"
 cd "$ROOT" || exit 1
 
-AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0; YUE2=0
+AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0; YUE2=0; STABLE_AUDIO=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes) AUTO=1 ;;
@@ -26,6 +28,7 @@ while [ $# -gt 0 ]; do
     --stems) STEMS=1 ;;
     --xl-stems) XL_STEMS=1 ;;
     --yue2) YUE2=1 ;;
+    --stable-audio) STABLE_AUDIO=1 ;;
     --lm) LM_SIZE="$2"; shift ;;
   esac
   shift
@@ -125,6 +128,17 @@ if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
   [[ "$a" =~ ^[yY] ]] && YUE2=1
 fi
 [ "$YUE2" = 1 ] && echo "  → plus YuE2"
+# Stable Audio 3: ist das Modell schon da, bleibt es; sonst nur auf Wunsch (Lizenz selbst annehmen)
+[ -f "$STABLE_AUDIO_MODELS/${STABLE_AUDIO_FILES%%:*}" ] && STABLE_AUDIO=1
+if [ "$STABLE_AUDIO" != 1 ] && [ "$AUTO" != 1 ]; then
+  echo ""
+  echo "  Stable Audio 3 Medium (optional engine, 3.6 GB): instrumentals only, about 12 s per minute of music on an M2 Pro."
+  echo "  Stability AI Community License (free up to 1 million US dollars annual revenue):"
+  echo "  https://huggingface.co/stabilityai/stable-audio-3-medium"
+  read -r -p "  Accept the license and download Stable Audio as well? [Enter = no, y = yes] " a
+  [[ "$a" =~ ^[yY] ]] && STABLE_AUDIO=1
+fi
+[ "$STABLE_AUDIO" = 1 ] && echo "  → plus Stable Audio 3 Medium"
 echo "  → plus LeVo 2 (third engine; its license allows research and private use only, no commercial use)"
 echo "  → plus MuScriptor for MIDI export (1.2 GB; license CC BY-NC 4.0, no commercial use)"
 
@@ -160,6 +174,12 @@ for e in $MUSCRIPTOR_FILES; do
   IFS=: read -r f mb _ <<< "$e"
   [ -f "$MUSCRIPTOR_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
 done
+if [ "$STABLE_AUDIO" = 1 ]; then
+  for e in $STABLE_AUDIO_FILES; do
+    IFS=: read -r f mb _ <<< "$e"
+    [ -f "$STABLE_AUDIO_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
+  done
+fi
 NEED_GB=$(( (NEED_MB + 1023) / 1024 + 3 ))   # + Build, Node.js und etwas Platz für Songs
 echo "  Download: $(( (NEED_MB + 1023) / 1024 )) GB · about $NEED_GB GB free space needed in total"
 [ "$FREE_GB" -ge "$NEED_GB" ] || abbruch "Not enough disk space: $FREE_GB GB free, about $NEED_GB GB needed."
@@ -241,6 +261,14 @@ echo "  building if needed (takes a few minutes) …"
 muscriptor_build > "$DATA/muscriptor-build.log" 2>&1 || abbruch "Building audio.cpp failed, details in data/muscriptor-build.log"
 echo "  done"
 
+# --- 4f. Vierte Engine Stable Audio 3 (nur auf Wunsch), ebenfalls audio.cpp --------
+if [ "$STABLE_AUDIO" = 1 ]; then
+  schritt "Fourth engine Stable Audio 3 audio.cpp (${AUDIOCPP_REV:0:7})"
+  echo "  building if needed (takes a few minutes) …"
+  stable_audio_build > "$DATA/stable-audio-build.log" 2>&1 || abbruch "Building audio.cpp for Stable Audio failed, details in data/stable-audio-build.log"
+  echo "  done"
+fi
+
 # --- 5. Modelle -----------------------------------------------------------------
 schritt "Downloading models"
 mkdir -p "$MODELS"
@@ -270,6 +298,10 @@ echo "  LeVo 2 (third engine):"
 levo2_models || abbruch "Downloading the LeVo 2 models failed. Running install again resumes the download."
 echo "  MuScriptor (MIDI export):"
 muscriptor_models || abbruch "Downloading the MuScriptor model failed. Running install again resumes the download."
+if [ "$STABLE_AUDIO" = 1 ]; then
+  echo "  Stable Audio 3 (fourth engine):"
+  stable_audio_models || abbruch "Downloading the Stable Audio model failed. Running install again resumes the download."
+fi
 # Der Modellserver liest die Modellliste nur beim Start: nach neuen Modellen laufende Server beenden, ON startet sie neu.
 if [ "$NEW_MODELS" = 1 ]; then
   for p in "$SYNTH_PORT" "$LM_PORT"; do laeuft "$p" && kill $(lsof -i :"$p" -sTCP:LISTEN -t) 2>/dev/null; done

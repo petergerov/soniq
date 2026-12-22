@@ -24,6 +24,8 @@ export interface ModelCatalog {
   levo2: { baseUrl: string; files: ModelFile[] };
   /** MIDI-Export: MuScriptor (Modellordner/muscriptor, nur über den Installer) */
   muscriptor: { files: ModelFile[] };
+  /** Vierte Engine Stable Audio 3 (Modellordner/stable-audio, nur über den Installer) */
+  stableAudio: { files: ModelFile[] };
 }
 
 /** Wert einer Zuweisung NAME="…" (auch mehrzeilig). */
@@ -47,6 +49,7 @@ export function parseCatalog(commonSh: string): ModelCatalog {
     yue2: { baseUrl: shellValue(commonSh, "YUE2_HF"), files: fileList(commonSh, "YUE2_FILES"), coverFiles: fileList(commonSh, "YUE2_COVER_FILES") },
     levo2: { baseUrl: shellValue(commonSh, "LEVO2_HF"), files: fileList(commonSh, "LEVO2_FILES") },
     muscriptor: { files: fileList(commonSh, "MUSCRIPTOR_FILES") },
+    stableAudio: { files: fileList(commonSh, "STABLE_AUDIO_FILES") },
   };
 }
 
