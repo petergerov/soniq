@@ -1,5 +1,6 @@
 # Vom Installer erzeugt oder heruntergeladen
 engine/
+engine/acestep.cpp/build-app/
 models/
 runtime/
 *.lnk
