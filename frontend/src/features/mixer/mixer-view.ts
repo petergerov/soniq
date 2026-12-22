@@ -280,8 +280,10 @@ export class MixerView {
   /** Versionen der Kanäle an den Stand des Servers angleichen: neue Spalten, fertige Waveforms, Gelöschtes weg. */
   private syncStems(stems: Stem[]): void {
     const active = new Map(activeTakes(stems).map((s) => [s.track, s.id]));
+    // Nach „Neue Band“ ist die Restspur von Demucs die alte Band: stumm (der Server lässt sie aus dem Backing weg)
+    const rebanded = stems.some((s) => s.kind === "version" && s.recipe?.band);
     for (const track of channelTracks(stems)) {
-      if (!this.channels.some((c) => c.key === track)) this.createChannel({ key: track, track, label: `track_${track}`, muted: false });
+      if (!this.channels.some((c) => c.key === track)) this.createChannel({ key: track, track, label: `track_${track}`, muted: rebanded && track === OTHER_TRACK });
     }
     for (const ch of [...this.channels]) {
       if (!ch.track) continue;
@@ -644,6 +646,8 @@ export class MixerView {
     this.mixButton.disabled = this.mixing || !audible;
     this.mixButton.textContent = this.mixing ? "…" : t("mix_dl");
     this.mixButton.title = audible ? t("mix_dl_tip") : t("mix_dl_silent");
+    // Auch hier, nicht nur beim Öffnen: direkt per Adresse geöffnet, kommen die Einstellungen erst danach
+    this.formatSelect.hidden = !this.deps.appleAudio();
   }
 
   /** Download-Format: ein Apple-Format (nur, wenn der Server es kann) oder "" für WAV */

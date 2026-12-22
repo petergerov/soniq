@@ -36,6 +36,8 @@ export interface SongListDeps {
   openMixer: (song: Song) => void;
   /** Neu singen mit ACE-Step (Demucs trennt vorher, falls nötig) */
   revoice: (songId: string) => Promise<Stem[]>;
+  /** Neue Band mit ACE-Step (Demucs trennt vorher in 6 Spuren) */
+  reband: (songId: string) => Promise<Stem[]>;
 }
 
 const DEFAULT_EXTRACT_COUNT: ExtractCount = 4;
@@ -170,7 +172,8 @@ export class SongList {
       case "mixer":
         return this.deps.openMixer(song);
       case "revoice":
-        await this.deps.revoice(song.id);
+      case "reband":
+        await (action === "revoice" ? this.deps.revoice(song.id) : this.deps.reband(song.id));
         await this.deps.store.refresh();
         return this.deps.openMixer(song);
       case "repaint":

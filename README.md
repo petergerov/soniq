@@ -80,7 +80,8 @@ the song's length, so a 3-minute song takes about 50 minutes, and it needs about
 license allows research, education and private use only, so the Mac app, the Debian package, Arch and Windows do not
 include it. Background and measurements: [docs/levo2.md](docs/levo2.md). For a different voice on a LeVo 2 (or YuE2)
 band, use the song's ⋮ menu › **Re-sing with ACE-Step**: Demucs splits the song and ACE-Step sings the lyrics again in
-time with the band; the original voice stays in the mixer as version 1.
+time with the band; the original voice stays in the mixer as version 1. The other way round, **New band with
+ACE-Step** keeps the voice (for example from YuE2) and has ACE-Step play new drums, bass, guitar and keyboard to it.
 
 ## Usage
 

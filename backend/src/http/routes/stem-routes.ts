@@ -74,6 +74,12 @@ export function registerStemRoutes(router: Router, s: StemRouteServices): void {
       s.jobs.wake();
       return s.stems.list(params.id!);
     })
+    // Neue Band: Demucs trennt in 6 Spuren, ACE-Step spielt Drums, Bass, Gitarre, Keyboard neu zum Gesang
+    .post("/api/songs/:id/reband", ({ params }) => {
+      s.revoice.reband(params.id!);
+      s.jobs.wake();
+      return s.stems.list(params.id!);
+    })
     // Neue Spur für einen Song mit Spuren (Mixer › + Spur)
     .post("/api/songs/:id/stems/add", async ({ req, params }) => {
       const { track, count, seed, ...recipe } = parseAddTrack(await readJson(req));

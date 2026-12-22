@@ -326,6 +326,11 @@ export interface StemRecipe extends VersionRecipe {
   caption: string;
   /** Seed dieser Version (fehlt bei Versionen, die vor dem Speichern des Seeds entstanden sind) */
   seed?: number;
+  /**
+   * Neue Band mit ACE-Step: Kennung des Durchgangs. Eine solche Version hört nur den Gesang und die schon fertigen
+   * Spuren desselben Durchgangs; die Restspur von Demucs (alte Band) bleibt danach draußen und im Mixer stumm.
+   */
+  band?: string;
 }
 
 export interface NewVersionRequest extends VersionRecipe {

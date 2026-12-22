@@ -193,6 +193,22 @@ Gesangsspur: + Spur Gesang). Danach öffnet sich der Mixer; die neue Stimme wird
 Originalstimme bleibt Version 1. Scheitert das Trennen, bricht die Version mit „keine Spuren“ ab, statt a cappella zu
 singen. Gemessen mit einem 20-s-LeVo-Song: Trennen einige Sekunden, die Stimme gut 40 s.
 
+### Neue Band mit ACE-Step
+
+**Wo:** ⋮ eines fertigen Songs mit gesungenen Lyrics → **Neue Band mit ACE-Step** (`POST /api/songs/:id/reband`).
+Die Gegenrichtung: der Gesang bleibt (z. B. die Stimme von YuE2), Drums, Bass, Gitarre und Keyboard spielt ACE-Step neu.
+
+**Ablauf:** Demucs trennt in 6 Spuren (`htdemucs_6s`; vorhandene Spuren bleiben, es kommen nur fehlende dazu, etwa
+Gitarre und Keyboard nach einem 4-Spuren-Trennen). Dann je Instrument eine neue Version, Rhythmus zuerst. Alle tragen
+dieselbe Kennung `band` im Rezept: Jede hört nur den Gesang und die schon fertigen neuen Spuren dieses Durchgangs, nicht
+die alten Instrumente, sonst spielt ACE-Step die alte Band nach. Ein Instrument, dessen herausgelöste Spur unter
+−40 dBFS (RMS) liegt, spielt im Song nicht mit und bekommt keine neue Spur (die wartende Version fällt weg). Die Restspur
+`other` ist danach die alte Band: Der Mixer schaltet sie stumm, und neue Versionen hören sie nicht mehr (auch spätere ✦).
+Das ZIP enthält sie weiterhin.
+
+Gemessen mit einem 30-s-YuE2-Song (Klavierballade): Drums und Bass lagen bei −75 und −73 dBFS und entfielen, Gitarre
+und Keyboard kamen neu dazu und korrelieren nicht mit den alten Spuren (≈ 0,0), sind also neu gespielt.
+
 ---
 
 ## Technik kurz

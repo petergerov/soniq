@@ -47,6 +47,7 @@ const ICON_REUSE = `<svg viewBox="0 0 24 24" width="15" height="15" fill="curren
 const ICON_REPAINT = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3"/><path d="M18 12h3"/><path d="M8 7v10"/><path d="M12 4v16"/><path d="M16 7v10"/></svg>`;
 const ICON_COVER = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2.5"/><path d="M12 3.5a8.5 8.5 0 0 1 8.5 8.5"/></svg>`;
 const ICON_MIC = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/></svg>`;
+const ICON_DRUM = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="9" rx="8" ry="3"/><path d="M4 9v6c0 1.7 3.6 3 8 3s8-1.3 8-3V9"/><path d="M9 3.5l2.5 4"/><path d="M15 3.5l-2.5 4"/></svg>`;
 const ICON_DOTS = `<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>`;
 const ICON_MIXER = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 8h10"/><path d="M18 8h2"/><circle cx="16" cy="8" r="2"/><path d="M4 16h2"/><path d="M10 16h10"/><circle cx="8" cy="16" r="2"/></svg>`;
 
@@ -167,6 +168,8 @@ function actionButtons(song: Song, lyrics: string, ctx: SongRowContext): string 
       && menuItem("extract", t("stem_separation"), { icon: ICON_STEMS, on: ctx.extractOpen }),
     // Neue Stimme von ACE-Step auf der Begleitung des Songs (z. B. LeVo-2-Band), Demucs trennt vorher
     canRevoice(song, lyrics, ctx) && menuItem("revoice", t("revoice"), { icon: ICON_MIC }),
+    // Neue Band von ACE-Step zum eigenen Gesang (z. B. YuE2-Stimme), Demucs trennt vorher in 6 Spuren
+    canReband(song, lyrics, ctx) && menuItem("reband", t("reband"), { icon: ICON_DRUM }),
     ctx.hasFolders && menuItem("move", t("move"), { icon: ICON_FOLDER }),
     menuItem("more", t("more")),
     (song.status === "error" || song.status === "cancelled") && menuItem("retry", t("retry")),
@@ -216,6 +219,12 @@ export function canExtract(song: Song): boolean {
 export function canRevoice(song: Song, lyrics: string, ctx: Pick<SongRowContext, "stemsAvailable" | "demucs" | "demucsMp3">): boolean {
   if (!canExtract(song) || !lyrics || !ctx.stemsAvailable || song.stems_pending > 0) return false;
   return song.stems > 0 || ((ctx.demucs.demucs_ft || ctx.demucs.demucs_6s) && demucsReadable(song.file, ctx.demucsMp3));
+}
+
+/** Neue Band: wie Neu singen, braucht aber immer Demucs mit 6 Spuren (Gitarre und Keyboard als eigene Spuren). */
+export function canReband(song: Song, lyrics: string, ctx: Pick<SongRowContext, "stemsAvailable" | "demucs" | "demucsMp3">): boolean {
+  if (!canExtract(song) || !lyrics || !ctx.stemsAvailable || song.stems_pending > 0) return false;
+  return ctx.demucs.demucs_6s && demucsReadable(song.file, ctx.demucsMp3);
 }
 
 /** Kann Demucs die Datei des Songs trennen? WAV immer, MP3, wenn der Server sie dekodieren kann. */
