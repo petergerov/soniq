@@ -182,6 +182,21 @@ export function resample(pcm: Pcm, rate: number): Pcm {
   return { sampleRate: rate, channels, samples };
 }
 
+/** Auf Abtastrate und Kanalzahl bringen (Mono wird auf alle Kanäle verteilt, mehr Kanäle werden gemittelt). */
+export function conform(pcm: Pcm, sampleRate: number, channels: number): Pcm {
+  const rated = resample(pcm, sampleRate);
+  if (rated.channels === channels) return rated;
+  const frames = rated.samples.length / rated.channels;
+  const samples = new Float32Array(frames * channels);
+  for (let f = 0; f < frames; f++) {
+    let sum = 0;
+    for (let c = 0; c < rated.channels; c++) sum += rated.samples[f * rated.channels + c]!;
+    const value = sum / rated.channels;
+    for (let c = 0; c < channels; c++) samples[f * channels + c] = value;
+  }
+  return { sampleRate, channels, samples };
+}
+
 /** Leiser machen, falls die Spitze über `ceiling` liegt (Summen übersteuern sonst). */
 export function limitPeak(pcm: Pcm, ceiling = 0.95): Pcm {
   let peak = 0;

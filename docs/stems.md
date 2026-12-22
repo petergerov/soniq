@@ -125,7 +125,9 @@ Ablauf im Hintergrund:
 
 ### Neue Begleitung
 
-Upload ist schon eine **isolierte Take** (z. B. Gesang oder Gitarre). Kein Extract. Für jedes gewählte Instrument: **`lego`** nacheinander, Backing = die hochgeladene Datei.
+Upload ist schon eine **isolierte Take** (z. B. Gesang oder Gitarre). Kein Extract. Für jedes gewählte Instrument: **`lego`** nacheinander, Backing = die hochgeladene Datei. Die Aufnahme behält im Browser ihre Abtastrate (oft 44,1 kHz) und kann mono sein; für den Mix bringt der Server sie
+auf das Format der Engine-Spuren (48 kHz stereo). Bis 0.4.0 brach „Neue Begleitung“ mit einer 44,1-kHz-Aufnahme nach
+der ersten Spur ab („tracks differ in sample rate or channels“).
 
 **Ergebnis:** neuer Bibliothek-Eintrag („Replacement for …“ / „Accompaniment for …“) mit Spuren (`replacement` / `accompaniment`) und Mix.
 

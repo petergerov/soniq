@@ -8,7 +8,7 @@ import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
 import { formatElapsed, legoCaption, orderTracks, sourceFileName, stemFileName, VOCAL_TRACKS } from "../domain/stem.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
 import type { StemRepository } from "../infrastructure/stem-repository.ts";
-import { encodeWav, limitPeak, mix, parseWav, type Pcm, type WavDepth } from "../infrastructure/wav.ts";
+import { conform, encodeWav, limitPeak, mix, parseWav, type Pcm, type WavDepth } from "../infrastructure/wav.ts";
 
 export interface ReplaceAccompanyDeps {
   stems: StemRepository;
@@ -108,6 +108,9 @@ export class ReplaceAccompany {
     } catch {
       throw new Error("Begleitung braucht WAV (die Oberfläche wandelt vor dem Upload um)");
     }
+    // Die Aufnahme hat oft 44,1 kHz (der Browser behält die Rate) oder ist mono, die Spuren der Engine 48 kHz stereo:
+    // gemischt wird erst, wenn alles gleich ist (mix verlangt das)
+    let format: { rate: number; channels: number } | undefined;
 
     const added: Pcm[] = [backing];
     for (const [i, track] of tracks.entries()) {
@@ -119,7 +122,9 @@ export class ReplaceAccompany {
         meta, seed: params.seed >= 0 ? params.seed + i : undefined,
         label: `${i + 1}/${tracks.length} ${track}`, elapsed, depth, engine, progress, signal,
       });
-      added.push(pcm);
+      format ??= { rate: pcm.sampleRate, channels: pcm.channels };
+      if (i === 0) added[0] = conform(backing, format.rate, format.channels);
+      added.push(conform(pcm, format.rate, format.channels));
     }
 
     const file = `${songId}.wav`;
