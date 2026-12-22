@@ -107,8 +107,9 @@ export class SetupService {
         supported: this.deps.demucsSupported(),
       },
       yue2: {
-        mb: catalog.yue2.files.reduce((sum, f) => sum + f.mb, 0),
-        present: this.deps.yue2.available(),
+        mb: [...catalog.yue2.files, ...catalog.yue2.coverFiles].reduce((sum, f) => sum + f.mb, 0),
+        // Mit den Modellen für Cover: fehlen nur sie (ältere Installation), lädt „YuE2 laden“ sie nach
+        present: this.deps.yue2.coverAvailable(),
         supported: this.deps.yue2.supported(),
       },
       base_mb: fixedFiles(catalog).filter((f) => !this.has(f.name)).reduce((sum, f) => sum + f.mb, 0),

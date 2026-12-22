@@ -170,7 +170,7 @@ function refreshStemsAvailable(): void {
     store.appleAudio = s.apple_audio;
     replace.setAvailable(s.stems_available);
     form.setStemsAvailable(s.stems_available);
-    form.setEnginesAvailable(s.yue2_available, s.levo2_available);
+    form.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false);
     songList.render();
   }, () => {});
 }

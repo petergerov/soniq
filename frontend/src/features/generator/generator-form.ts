@@ -101,6 +101,8 @@ export class GeneratorForm {
   private readonly presets: PresetPicker;
   /** Letzte Analyse, für „Ähnlich, aber anders“ */
   private lastAnalysis: AnalyzeResult | null = null;
+  /** YuE2 covert (Modelle für die Partitur liegen bereit) */
+  private yue2Cover = false;
 
   constructor(deps: GeneratorFormDeps) {
     this.deps = deps;
@@ -126,7 +128,7 @@ export class GeneratorForm {
     void deps.api.settings().then((s) => {
       setPackagedApp(s.packaged);
       this.trackPicker.setAvailable(s.stems_available);
-      this.setEnginesAvailable(s.yue2_available, s.levo2_available);
+      this.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false);
     }, () => {});
     const slider = (name: string, onChange?: () => void) => new BubbleSlider(this.form.querySelector(`input[name="${name}"]`)!.closest<HTMLElement>(".slider")!, onChange);
     this.sliders = {
@@ -242,8 +244,9 @@ export class GeneratorForm {
     this.form.requestSubmit();
   }
 
-  /** YuE2 bzw. LeVo 2 sind (jetzt) eingerichtet oder nicht: die Engine-Auswahl anpassen. */
-  setEnginesAvailable(yue2: boolean, levo2: boolean): void {
+  /** YuE2 bzw. LeVo 2 sind (jetzt) eingerichtet oder nicht, YuE2 covert oder nicht: die Engine-Auswahl anpassen. */
+  setEnginesAvailable(yue2: boolean, levo2: boolean, yue2Cover: boolean): void {
+    this.yue2Cover = yue2Cover;
     this.engine.setAvailable("yue2", yue2);
     this.engine.setAvailable("levo2", levo2);
   }
@@ -303,7 +306,7 @@ export class GeneratorForm {
     const lang = song.result_meta?.vocal_language || song.params.vocal_language;
     if (lang && [...this.f.vocal_language.options].some((o) => o.value === lang)) this.f.vocal_language.value = lang;
     const name = song.title || song.caption.slice(0, 40);
-    this.engine.set("ace");   // Cover rechnet ACE-Step
+    this.useCoverEngine();
     this.coverSource.set({ song_id: song.id, name, duration: song.result_meta?.duration || song.params.duration || 0 });
     this.trackPicker.setMode("cover");
     this.f.title.value = this.deps.t("cover_title", name);
@@ -318,7 +321,7 @@ export class GeneratorForm {
    * Lyrics: das Cover singt den Text nach. Prompt und Stil bleiben für den neuen Stil.
    */
   async coverFile(file: File, r: AnalyzeResult | null): Promise<boolean> {
-    this.engine.set("ace");   // Cover rechnet ACE-Step
+    this.useCoverEngine();
     this.trackPicker.setMode("cover");
     const source = await this.coverSource.upload(file);
     if (!source) return false;
@@ -378,18 +381,43 @@ export class GeneratorForm {
     setSelect(this.f.timesignature, String(r.timesignature || ""));
   }
 
-  /** YuE2 und LeVo 2: nur ganze Songs, ohne die Felder, die nur ACE-Step nutzt. */
+  /** Kann die Engine covern? ACE-Step immer, YuE2 mit den Modellen für die Partitur, LeVo 2 nicht. */
+  private covers(engine: MusicEngineId): boolean {
+    return engine === "ace" || (engine === "yue2" && this.yue2Cover);
+  }
+
+  /** Cover: die gewählte Engine, wenn sie covert, sonst ACE-Step */
+  private useCoverEngine(): void {
+    if (!this.covers(this.engine.current)) this.engine.set("ace");
+  }
+
+  /**
+   * YuE2 und LeVo 2: ganze Songs (YuE2 auch Cover), ohne die Felder, die nur ACE-Step nutzt. Bei einem Cover mit YuE2
+   * bleibt das Tempo: es geht in die Partitur der Vorlage.
+   */
   private engineChanged(engine: MusicEngineId): void {
-    const other = engine !== "ace";
-    if (other && this.trackPicker.current !== "full") this.trackPicker.setMode("full");
-    byId("genModeBox").hidden = other;
-    for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other;
+    const mode = this.trackPicker.current;
+    if (engine !== "ace" && (mode === "tracks" || (mode === "cover" && !this.covers(engine)))) this.trackPicker.setMode("full");
+    else this.updateFields();
   }
 
   /** Cover: Länge kommt vom Original */
   private modeChanged(mode: GenerationMode): void {
     this.coverSource.setMode(mode);
     byId("lengthBox").hidden = mode === "cover";
+    this.updateFields();
+  }
+
+  /** Felder und Erzeugungsarten passend zu Engine und Erzeugung zeigen */
+  private updateFields(): void {
+    // Vor dem Aufbau der Engine-Auswahl (die Spurauswahl meldet sich schon im Konstruktor)
+    const engine = this.engine?.current ?? "ace";
+    const other = engine !== "ace";
+    const cover = this.trackPicker?.current === "cover";
+    byId("genModeBox").hidden = other && !this.covers(engine);
+    document.querySelector<HTMLElement>('[data-genmode="tracks"]')!.hidden = other;
+    for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover);
+    byId("coverEngineHint").hidden = engine !== "yue2" || !cover;
   }
 
   private read(): GenerateRequest {

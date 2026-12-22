@@ -72,12 +72,19 @@ Speicher: yue-server belegte 4,2 GB RSS, ACE-Step 2 GB. Beide liefen nebeneinand
 ## Einbau
 
 - **Backend**
-  - `infrastructure/yue2-engine.ts`: zweite `MusicEngine`, nur `generate`; Spuren, Cover, Repaint und Analyse lehnt sie ab.
+  - `infrastructure/yue2-engine.ts`: zweite `MusicEngine`, `generate` und `transcribe` (Partitur einer Aufnahme,
+    `POST /transcribe`); Spuren, Repaint und Analyse lehnt sie ab.
   - `infrastructure/job-client.ts`: Job-API, die ace-server und yue-server teilen.
   - `domain/yue2-request.ts`: baut die Anfrage (Stil mit Sprache bzw. `instrumental`, Lyrics mit großgeschriebenen
     Abschnitten, `cot full`, `peak_clip 0`) und liest Tempo, Tonart und Takt aus dem Kopf der Partitur.
-  - `GenerationService`: nimmt mit `engine: "yue2"` nur ganze Songs an. Der Worker lässt fehlende Lyrics vorher vom
-    Sprachmodell von ACE-Step schreiben.
+  - `GenerationService`: nimmt mit `engine: "yue2"` ganze Songs und Cover an. Der Worker lässt fehlende Lyrics vorher
+    vom Sprachmodell von ACE-Step schreiben.
+  - **Cover** (`services/yue2-cover.ts`): yue-server schreibt die Partitur der Vorlage (SheetSage2 auf MERT, Modelle
+    in `YUE2_COVER_FILES`, yue-server mit `--transcriber`). Der Transkriptor schreibt `Q:` oft im doppelten Tempo
+    (`L:1/16`, `Q:1/4=180` für 85 BPM); `abcWithTempo` setzt das Tempo aus Formular bzw. Bibliothek ein und behält
+    das Verhältnis. Nähe 1 schickt nur die Melodie (`cot melody`), ab 2 die Partitur mit Akkorden (`cot full`).
+    Test: Cover einer 30-s-Ballade (Bb-Dur, 70 BPM) als Folk-Song in 86 s (Partitur 11 s), Tonart und Tempo wie das
+    Original. Synchron zum Original ist es nicht (siehe die Pipeline in docs/levo2.md), das braucht ein Cover nicht.
   - Die Wartezeit-Schätzung lernt pro Engine eine eigene Rate.
 - **Server**
   - Installationen aus dem Repo: `start` startet yue-server, wenn `engine/yue2.cpp/build/yue-server` und
@@ -89,13 +96,15 @@ Speicher: yue-server belegte 4,2 GB RSS, ACE-Step 2 GB. Beide liefen nebeneinand
   auf dem Mac stecken die Metal-Shader in der Binary.
 - **Oberfläche**
   - Der Engine-Schalter erscheint, sobald die Modelle da sind.
-  - Bei YuE2 blendet das Formular BPM, Tonart, Takt, Iterationen, Varianz, Sampling und die Erzeugungsart aus.
+  - Bei YuE2 blendet das Formular BPM, Tonart, Takt, Iterationen, Varianz, Sampling und „Spur für Spur“ aus; bei einem
+    Cover bleibt das Tempo (es geht in die Partitur).
   - In der Bibliothek zeigt die Infozeile „YuE2“. Die Partitur gibt es im ⋮-Menü als `.abc`.
 
 ## Offen
 
 - Ob YuE2 bei diesen Vorlagen wirklich besser klingt als ACE-Step, entscheidet nur das Hören.
 - Instrumental: Melodie in die Instrumentalstimme verschieben, wie es das offizielle Agent-Skill macht.
-- Tempo und Tonart vorgeben, indem SONIQ den Kopf der Partitur setzt.
+- Tempo und Tonart bei ganzen Songs vorgeben, indem SONIQ den Kopf der Partitur setzt (beim Cover geschieht das schon
+  für das Tempo).
 - Optional das BF16-Modell (7,2 GB) als Wahl in den Einstellungen.
 - Windows.

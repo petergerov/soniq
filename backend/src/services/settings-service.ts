@@ -61,6 +61,7 @@ export class SettingsService {
       apple_audio: this.deps.appleAudio(),
       packaged: this.deps.packaged,
       yue2_available: this.deps.yue2.available(),
+      yue2_cover: this.deps.yue2.coverAvailable(),
       yue2_supported: this.deps.yue2.supported(),
       levo2_available: this.deps.levo2.available(),
     };

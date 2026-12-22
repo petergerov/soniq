@@ -61,6 +61,10 @@ YUE2_DIR="$ROOT/engine/yue2.cpp"
 YUE2_HF="https://huggingface.co/Serveurperso/YuE2-GGUF/resolve/e630f2b8f6aedf8254c3186438633c1b5eeaf80a"
 YUE2_FILES="YuE2-3B-Q8_0.gguf:3810:41121ce97786d7795a325bcf123ca196956c03bb252c9e75384cfc1f2fc19e6b
 YuE2-Vae-F32.gguf:530:93e49dfb1970e89ad64cacb17cf13b5d05f6bb30ef7ed3adae3050bcb728638a"
+# Für Cover mit YuE2: der Transkriptor SheetSage2 (schreibt die Partitur einer Aufnahme) und MERT, auf dem er sitzt.
+# Lädt der Installer mit --yue2 dazu; ohne sie bleibt YuE2 nutzbar, nur ohne Cover. Erst SheetSage2 (--transcriber).
+YUE2_COVER_FILES="SheetSage2-Q8_0.gguf:106:95d8fa8761753b4833782a52b68d5c0afa3bd3cfbc03d3dcbbf8ded0c13f611e
+MERT-v2-FullSong-Q8_0.gguf:902:35a6032ec7e8123c02becdefc7bfe10a3adb33faa8a1951dc0af864b4494b8ef"
 YUE_PORT=8087
 # Dritte Engine LeVo 2: LeVo2.cpp (ggml, feste Revision) als Kommandozeilen-Programme ohne Server, mit dem
 # Metal-Patch aus scripts/patches. Gewichte (Tencent SongGeneration 2, Large) nur für Wissenschaft, Forschung und
@@ -266,11 +270,21 @@ yue2_models_present() {
   done
 }
 
-# YuE2-Modelle nach $MODELS/yue2 laden und per SHA-256 prüfen (vorhandene bleiben). Rückgabe 1 bei Fehler.
+# Liegen die Modelle für Cover mit YuE2 (Transkriptor) im Modellordner?
+yue2_cover_present() {
+  local e f
+  for e in $YUE2_COVER_FILES; do
+    IFS=: read -r f _ _ <<< "$e"
+    [ -f "$YUE2_MODELS/$f" ] || return 1
+  done
+}
+
+# YuE2-Modelle samt denen für Cover nach $MODELS/yue2 laden und per SHA-256 prüfen (vorhandene bleiben).
+# Rückgabe 1 bei Fehler.
 yue2_models() {
   local e f sha
   mkdir -p "$YUE2_MODELS"
-  for e in $YUE2_FILES; do
+  for e in $YUE2_FILES $YUE2_COVER_FILES; do
     IFS=: read -r f _ sha <<< "$e"
     if [ -f "$YUE2_MODELS/$f" ]; then echo "  ✓ $f"; continue; fi
     echo "  ↓ $f"
@@ -292,6 +306,10 @@ yue2_args() {
   model=$(echo "$YUE2_FILES" | sed -n '1s/:.*//p')
   vae=$(echo "$YUE2_FILES" | sed -n '2s/:.*//p')
   YUE2_ARGS=(--host 127.0.0.1 --port "$YUE_PORT" --model "$YUE2_MODELS/$model" --vae "$YUE2_MODELS/$vae")
+  # Transkriptor für Cover (POST /transcribe), MERT findet yue-server daneben
+  if yue2_cover_present; then
+    YUE2_ARGS+=(--transcriber "$YUE2_MODELS/$(echo "$YUE2_COVER_FILES" | sed -n '1s/:.*//p')")
+  fi
 }
 
 # --- acestep.cpp -----------------------------------------------------------------

@@ -93,7 +93,7 @@ async function main(): Promise<void> {
   const launcher = createProcessLauncher(config.platform);
   const catalog = loadCatalog(config.root);
   // Zweite Engine YuE2: nur ganze Songs, eigener Server (yue-server), Modelle im Modellordner unter yue2/
-  const yue2 = new Yue2Install(config.yueBin, config.yueModelsDir, catalog.yue2.files);
+  const yue2 = new Yue2Install(config.yueBin, config.yueModelsDir, catalog.yue2.files, catalog.yue2.coverFiles);
   const yue2Factory: MusicEngineFactory = (s) => new Yue2Engine(s);
   // Dritte Engine LeVo 2: nur ganze Songs, kein Server (levo-cli und levo-render je Song), nur über install.command
   const levo2 = new Levo2Install(config.levoBinDir, config.levoModelsDir, catalog.levo2.files);
@@ -125,7 +125,7 @@ async function main(): Promise<void> {
   });
   const generation = new GenerationService({
     songs, folders, storage, jobs: worker, removeStems: (id) => stemService.removeForSong(id), stemsAvailable, sources,
-    yue2Available: () => yue2.available(), levo2Available: () => levo2.available(),
+    yue2Available: () => yue2.available(), yue2CoverAvailable: () => yue2.coverAvailable(), levo2Available: () => levo2.available(),
   });
   const library = new LibraryService({
     songs, folders, storage, stemCounts: () => stems.counts(), pendingStemJobs: () => stems.pendingStemJobs(),

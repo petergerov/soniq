@@ -56,11 +56,15 @@ Files the browser cannot read when uploading (ALAC, AIFF, CAF or FLAC in Chrome)
 macOS `afconvert`, so they are not available on Linux or Windows; the library itself keeps WAV or MP3.
 
 **Second engine YuE2 (optional):** The installer asks whether to also build [yue2.cpp](https://github.com/ServeurpersoCom/yue2.cpp)
-and download YuE2 (`YuE2-3B-Q8_0` and its VAE, 4.3 GB, checked by SHA-256). YuE2 first writes a score (ABC notation)
+and download YuE2 (`YuE2-3B-Q8_0` and its VAE, plus the SheetSage2 transcriber and MERT for covers, 5.3 GB, checked by
+SHA-256). YuE2 first writes a score (ABC notation)
 and then sings it; vocals often sound more natural than with ACE-Step. The form then shows an **Engine** switch
 (ACE-Step | YuE2). With YuE2:
 
-- whole songs only: no track by track, no cover, no repaint, no Replace page;
+- whole songs and covers: no track by track, no repaint, no Replace page;
+- **Cover:** yue-server first writes the original's score (SheetSage2: melody and chords), SONIQ puts the original's
+  tempo into it, and YuE2 plays it with a new voice and new instruments. Closeness 1 keeps only the melody (YuE2
+  reharmonizes), from 2 on also the chords. Unlike ACE-Step, YuE2 never hears the original itself;
 - YuE2 picks tempo, key and time signature itself (the library shows what it chose), so those fields are hidden;
 - the length is a maximum: YuE2 often ends the song earlier, and a short length cuts the song off;
 - without your own lyrics, ACE-Step's language model writes them first;

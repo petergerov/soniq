@@ -18,7 +18,7 @@
 #   --xl                   Zusätzlich das XL-Klangmodell herunterladen (5,3 GB)
 #   --stems                Zusätzlich das Spuren-Modell herunterladen (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
 #   --xl-stems             Zusätzlich das XL-Spuren-Modell herunterladen (5,3 GB, in den Einstellungen wählbar)
-#   --yue2                 Zusätzlich die zweite Engine YuE2 bauen und herunterladen (4,3 GB, nur ganze Songs)
+#   --yue2                 Zusätzlich die zweite Engine YuE2 bauen und herunterladen (5,3 GB, ganze Songs und Cover)
 #   --no-browser           Browser beim Start nicht automatisch öffnen
 #   --help, -h             Diese Hilfe anzeigen
 
@@ -77,7 +77,7 @@ while [ $# -gt 0 ]; do
       echo "  --lm [0.6B|1.7B|4B]    Force language model size"
       echo "  --xl                   Also download the XL sound model"
       echo "  --stems                Also download the track model (track by track, extract, replace)"
-      echo "  --yue2                 Also build and download the second engine YuE2 (4.3 GB, whole songs only)"
+      echo "  --yue2                 Also build and download the second engine YuE2 (5.3 GB, whole songs and covers)"
       echo "  --no-browser           Do not open the browser automatically"
       echo "  --help, -h             Show help"
       exit 0
@@ -603,7 +603,7 @@ installiere() {
   yue2_models_present && YUE2=1
   if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
     echo ""
-    echo "  YuE2 (optional second engine, 4.3 GB): writes a score first and then sings it, often more natural vocals,"
+    echo "  YuE2 (optional second engine, 5.3 GB): writes a score first and then sings it, often more natural vocals,"
     echo "  but takes about twice as long. Whole songs only. License: CC BY-NC 4.0 with a creator permission."
     read -r -p "  Build and download YuE2 as well? [Enter = no, y = yes]: " a
     [[ "$a" =~ ^[jJyY] ]] && YUE2=1

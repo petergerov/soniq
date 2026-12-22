@@ -26,6 +26,12 @@ export interface Yue2Params {
   vocal_language: string;
   duration: number;
   seed: number;
+  /** Cover: Partitur der Vorlage, statt dass YuE2 selbst eine schreibt */
+  abc?: string;
+  /** Art der Partitur: "full" mit Akkorden (Vorgabe), "melody" nur die Melodie */
+  cot?: "full" | "melody";
+  /** Cover: Tempo der Vorlage (in der Partitur steht es oft doppelt oder halb, siehe abcWithTempo) */
+  bpm?: number;
 }
 
 /** Ohne Gesang: keine Lyrics oder nur Marken wie [Instrumental] */
@@ -52,7 +58,8 @@ export function yue2Request(p: Yue2Params, output: { output_format: string; mp3_
   return {
     style: yue2Style(p),
     lyrics: yue2Lyrics(p.lyrics),
-    cot: "full",   // Partitur mit Akkorden, Vorgabe des Modells
+    cot: p.cot ?? "full",   // Partitur mit Akkorden, Vorgabe des Modells
+    ...(p.abc ? { abc: p.abc } : {}),
     duration: p.duration > 0 ? p.duration : YUE2_MAX_DURATION,
     // Ein Seed für beides: die Partitur und Melodie (lm_seed) und den Klang (seed)
     lm_seed: p.seed,
@@ -83,6 +90,19 @@ export function abcBpm(abc: string): number | null {
   return n > 0 ? n : null;
 }
 
+/**
+ * Tempo der Partitur auf bpm setzen. Der Transkriptor schreibt Q: oft im doppelten oder halben Tempo (bei L:1/16
+ * z. B. Q:1/4=180 für einen Song mit 85 BPM, und YuE2 spielt ihn dann auch so): das Verhältnis bleibt, nur der Wert
+ * wird genau. Ohne Q: oder bpm bleibt die Partitur, wie sie ist.
+ */
+export function abcWithTempo(abc: string, bpm: number): string {
+  const current = abcBpm(abc);
+  if (!current || !(bpm > 0)) return abc;
+  const factor = [0.5, 1, 2].reduce((best, f) => (Math.abs(Math.log(current / (bpm * f))) < Math.abs(Math.log(current / (bpm * best))) ? f : best), 1);
+  const tempo = Math.round(bpm * factor);
+  return abc.replace(/^(Q:\s*(?:[^=\n]*=)?\s*)\d+/m, `$1${tempo}`);
+}
+
 /** Takt aus M: als Zähler wie bei ACE-Step ("4/4" -> "4", "6/8" -> "6", "C" -> "4") */
 export function abcTimeSignature(abc: string): string | null {
   const m = header(abc, "M");
@@ -96,7 +116,7 @@ export function yue2Meta(p: Yue2Params, reply: Record<string, unknown>, style: s
   const abc = typeof reply.abc === "string" ? reply.abc : "";
   const codes = typeof reply.semantic_tokens === "string" ? reply.semantic_tokens.split(",").filter((c) => c.trim()).length : 0;
   return {
-    bpm: abcBpm(abc),
+    bpm: p.abc && p.bpm ? p.bpm : abcBpm(abc),
     keyscale: abcKey(abc),
     timesignature: abcTimeSignature(abc),
     duration: codes ? Math.round((codes / YUE2_FRAME_RATE) * 10) / 10 : p.duration || null,

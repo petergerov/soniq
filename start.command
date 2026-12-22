@@ -77,6 +77,17 @@ fi
 # Zweite Engine YuE2: nur, wenn gebaut und ihre Modelle da sind (install --yue2)
 if [ -x "$YUE2_DIR/build/yue-server" ] && yue2_models_present; then
   veralteten_beenden "$YUE_PORT" "$YUE2_DIR/build/yue-server" "YuE2 server"
+  # Modelle für Cover inzwischen da, der laufende Server hat aber keinen Transkriptor: neu starten
+  YPID=$(lsof -i :"$YUE_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1)
+  if [ -n "$YPID" ] && yue2_cover_present && ! ps -o args= -p "$YPID" | grep -q -- "--transcriber"; then
+    if curl -s --max-time 3 "http://127.0.0.1:$PORT/api/queue" | grep -Eq '"running":\[\{'; then
+      echo "YuE2 server restarts with the score transcriber (covers) at the next start, SONIQ is busy right now."
+    else
+      echo "YuE2 server restarts with the score transcriber (covers)."
+      kill "$YPID" 2>/dev/null
+      for _ in $(seq 1 20); do laeuft "$YUE_PORT" || break; sleep 0.5; done
+    fi
+  fi
   if laeuft "$YUE_PORT"; then
     echo "YuE2 server is already running (port $YUE_PORT)."
   else

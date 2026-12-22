@@ -45,6 +45,8 @@ export class EngineSupervisor {
   private readonly deps: EngineSupervisorDeps;
   private children: ChildProcess[] = [];
   private yue2Child: ChildProcess | undefined;
+  /** yue-server läuft mit Transkriptor (Cover) */
+  private yue2Covers = false;
 
   constructor(deps: EngineSupervisorDeps) {
     this.deps = deps;
@@ -63,13 +65,22 @@ export class EngineSupervisor {
     await this.startYue2();
   }
 
-  /** yue-server starten, wenn Programm und Modelle da sind und er nicht schon läuft (z. B. nach dem Laden der Modelle). */
+  /**
+   * yue-server starten, wenn Programm und Modelle da sind und er nicht schon läuft (z. B. nach dem Laden der Modelle).
+   * Läuft er ohne Transkriptor, der inzwischen da ist, startet er neu: erst dann covert YuE2.
+   */
   async startYue2(): Promise<void> {
     const { yue2, yuePort, log } = this.deps;
     if (!yue2.supported() || !yue2.available()) return;
-    if (this.yue2Child && this.yue2Child.exitCode === null && this.yue2Child.signalCode === null) return;
+    const child = this.yue2Child;
+    if (child && child.exitCode === null && child.signalCode === null) {
+      if (this.yue2Covers || !yue2.coverAvailable()) return;
+      await this.stopChildren([child]);
+      this.yue2Child = undefined;
+    }
     try {
-      await this.launch(yue2.bin, yuePort, "yue-server.log", yue2.args(yuePort), (child) => { this.yue2Child = child; });
+      this.yue2Covers = yue2.coverAvailable();
+      await this.launch(yue2.bin, yuePort, "yue-server.log", yue2.args(yuePort), (c) => { this.yue2Child = c; });
     } catch (e) {
       log(`YuE2 server could not be started: ${(e as Error).message}`);
     }
@@ -79,6 +90,10 @@ export class EngineSupervisor {
     const children = [...this.children, ...(this.yue2Child ? [this.yue2Child] : [])];
     this.children = [];
     this.yue2Child = undefined;
+    await this.stopChildren(children);
+  }
+
+  private async stopChildren(children: ChildProcess[]): Promise<void> {
     await Promise.all(children.map(async (child) => {
       if (child.exitCode !== null || child.signalCode !== null) return;
       const exited = new Promise((resolve) => child.once("exit", resolve));

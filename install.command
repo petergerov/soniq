@@ -8,7 +8,7 @@
 #            --xl         zusätzlich das XL-Klangmodell laden (5,3 GB, in den Einstellungen wählbar)
 #            --stems      zusätzlich das Spuren-Modell laden (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
 #            --xl-stems   zusätzlich das XL-Spuren-Modell laden (5,3 GB, in den Einstellungen wählbar)
-#            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (4,3 GB, im Formular unter „Engine“)
+#            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (5,3 GB mit den Modellen für Cover, im Formular unter „Engine“)
 #            --no-start   App am Ende nicht starten
 #
 # Immer dabei: die dritte Engine LeVo 2 (LeVo2.cpp, 6,3 GB, im Formular unter „Engine“). Ihre Lizenz erlaubt nur
@@ -118,7 +118,7 @@ XL_STEMS_FILE=$(echo "$MODEL_FILES" | grep 'xl-base' | cut -d: -f1)
 yue2_models_present && YUE2=1
 if [ "$YUE2" != 1 ] && [ "$AUTO" != 1 ]; then
   echo ""
-  echo "  YuE2 (optional second engine, 4.3 GB): writes a score first and then sings it, often more natural vocals,"
+  echo "  YuE2 (optional second engine, 5.3 GB): writes a score first and then sings it, often more natural vocals,"
   echo "  but takes about twice as long. Whole songs only. License: CC BY-NC 4.0 with a creator permission."
   read -r -p "  Download YuE2 as well? [Enter = no, y = yes] " a
   [[ "$a" =~ ^[yY] ]] && YUE2=1

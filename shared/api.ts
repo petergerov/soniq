@@ -434,6 +434,8 @@ export interface SettingsView extends Settings {
   packaged: boolean;
   /** YuE2-Modelle liegen im Modellordner: die Engine YuE2 ist wählbar */
   yue2_available: boolean;
+  /** Dazu Transkriptor und MERT: YuE2 covert auch (Erzeugung: Cover) */
+  yue2_cover?: boolean;
   /** yue-server ist gebaut bzw. liegt der App bei (dann lassen sich die YuE2-Modelle laden) */
   yue2_supported: boolean;
   /** LeVo 2 ist eingerichtet (levo-cli, levo-render und Modelle, nur über den Installer): die Engine ist wählbar */

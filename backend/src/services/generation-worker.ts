@@ -15,6 +15,7 @@ import { hasAccompany, hasReplace, type ReplaceAccompany } from "./replace-accom
 import { hasRepaint, runRepaint } from "./repaint.ts";
 import type { SourceAudio } from "./source-audio.ts";
 import { hasTracks, type TrackByTrack } from "./track-by-track.ts";
+import { runYue2Cover } from "./yue2-cover.ts";
 
 /** Was andere Services vom Worker brauchen: anstoßen und einen laufenden Auftrag abbrechen. */
 export interface JobRunner {
@@ -124,11 +125,15 @@ export class GenerationWorker implements JobRunner {
       }
       if (params.engine === "yue2" || params.engine === "levo2") {
         const other = (params.engine === "yue2" ? this.deps.yue2Factory : this.deps.levo2Factory)(settings);
-        const result = await this.generateWithLyrics(params, engine, other, report, abort.signal);
+        // Cover mit YuE2: Partitur der Vorlage statt einer eigenen
+        const cover = params.engine === "yue2" && hasCover(params);
+        const result = cover
+          ? await runYue2Cover(this.deps.sources, params, engine, other, report, abort.signal)
+          : await this.generateWithLyrics(params, engine, other, report, abort.signal);
         if (songs.status(songId) !== "running") return;
         const file = `${songId}.${result.extension}`;
         await storage.save(file, result.audio);
-        songs.markDone(songId, { file, engine: other.name, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
+        songs.markDone(songId, { file, engine: other.name + (cover ? "+cover" : ""), resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
         return;
       }
       const { sources } = this.deps;

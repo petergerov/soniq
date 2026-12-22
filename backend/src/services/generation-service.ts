@@ -31,7 +31,7 @@ export interface GenerateCommand {
   lmTemperature: number | null;
   groupId: string | null;  // für "weitere Variante" einer bestehenden Gruppe
   folderId: string | null; // Ordner der Bibliothek, in dem die neuen Songs landen
-  engine: MusicEngineId;   // "yue2" nur für ganze Songs (mode "full")
+  engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs
   mode: GenerationMode;    // "tracks" = Spur für Spur (siehe services/track-by-track.ts)
   tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
   cover: CoverSettings | null;     // bei "cover"
@@ -77,6 +77,8 @@ export interface GenerationServiceDeps {
   stemsAvailable: () => boolean;
   /** Modelle der zweiten Engine YuE2 vorhanden? */
   yue2Available: () => boolean;
+  /** YuE2 covert (Transkriptor und MERT liegen bereit) */
+  yue2CoverAvailable: () => boolean;
   /** Dritte Engine LeVo 2 eingerichtet (Programme und Modelle)? */
   levo2Available: () => boolean;
   sources: SourceAudio;
@@ -148,20 +150,26 @@ export class GenerationService {
   }
 
   /**
-   * YuE2 und LeVo 2: nur ganze Songs. Tempo, Tonart und Takt wählt das Modell selbst (YuE2 schreibt sie in seine
-   * Partitur), die Regler von ACE-Step (Iterationen, Varianz, Sampling) gibt es nicht; gespeichert wird nur, was die
-   * Engine bekommt. Leere Lyrics bei einem Song mit Gesang: Der Worker lässt sie vorher vom Sprachmodell von ACE-Step
-   * schreiben.
+   * YuE2 und LeVo 2: ganze Songs, YuE2 auch Cover. Tempo, Tonart und Takt wählt das Modell selbst (YuE2 schreibt sie
+   * in seine Partitur), die Regler von ACE-Step (Iterationen, Varianz, Sampling) gibt es nicht; gespeichert wird nur,
+   * was die Engine bekommt. Leere Lyrics bei einem Song mit Gesang: Der Worker lässt sie vorher vom Sprachmodell von
+   * ACE-Step schreiben. Cover mit YuE2: Länge von der Vorlage, Tempo aus dem Formular oder von ihr (setzt der Worker
+   * in die Partitur, die der Transkriptor schreibt).
    */
-  private enqueueOther(engine: "yue2" | "levo2", cmd: GenerateCommand, caption: string, lyrics: string): GenerateResponse {
-    if (cmd.mode !== "full") throw new AppError("invalid", `${engine}_full_only`);
+  private async enqueueOther(engine: "yue2" | "levo2", cmd: GenerateCommand, caption: string, lyrics: string): Promise<GenerateResponse> {
+    const yueCover = engine === "yue2" && cmd.mode === "cover" && !!cmd.cover;
+    if (cmd.mode !== "full" && !yueCover) throw new AppError("invalid", `${engine}_full_only`);
     const available = engine === "yue2" ? this.deps.yue2Available() : this.deps.levo2Available();
     if (!available) throw new AppError("bad_request", `${engine}_missing`);
+    if (yueCover && !this.deps.yue2CoverAvailable()) throw new AppError("bad_request", "yue2_cover_missing");
+    const cover = yueCover && cmd.cover ? await this.deps.sources.check(cmd.cover.source) : null;
     const base: Omit<SongParams, "seed"> = {
-      prompt: cmd.prompt, style: cmd.style, caption, lyrics, duration: cmd.duration,
-      bpm: 0, keyscale: "", timesignature: "", vocal_language: cmd.vocalLanguage, inference_steps: 0, engine,
+      prompt: cmd.prompt, style: cmd.style, caption, lyrics, duration: cover?.ref.duration || cmd.duration,
+      bpm: cover ? cmd.bpm || cover.meta.bpm || 0 : 0, keyscale: "", timesignature: "", vocal_language: cmd.vocalLanguage,
+      inference_steps: 0, engine,
+      ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };
-    return this.insertVariants(cmd, base, caption, lyrics, cmd.title.trim() || null);
+    return this.insertVariants(cmd, base, caption, lyrics, cmd.title.trim() || cover?.ref.name || null);
   }
 
   /** Hochgeladene Datei: Keeper herauslösen und ersetzen, oder Begleitung um eine isolierte Aufnahme. */
