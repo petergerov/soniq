@@ -42,11 +42,8 @@ echo "  glslc $(command -v glslc)"
 echo "  ok"
 
 schritt "Model server acestep.cpp (${ACESTEP_REV:0:7}, Vulkan, portable)"
-if ! "$EB/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then
-  [ -d "$ENGINE/.git" ] || git clone --quiet "$ACESTEP_REPO" "$ENGINE"
-  ( cd "$ENGINE" && { git cat-file -e "$ACESTEP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
-    && git checkout --quiet "$ACESTEP_REV" && git submodule update --init --recursive --quiet ) \
-    || { echo "Failed to checkout acestep.cpp $ACESTEP_REV"; exit 1; }
+if ! acestep_built "$EB"; then
+  acestep_checkout || { echo "Failed to checkout acestep.cpp $ACESTEP_REV"; exit 1; }
   rm -rf "$EB"
   {
     echo "== cmake configure =="
@@ -55,6 +52,7 @@ if ! "$EB/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then
     cmake --build "$EB" --config Release -j "$(nproc)"
   } > "$OUT/engine-build.log" 2>&1 || fail_log
   [ -x "$EB/ace-server" ] || fail_log
+  acestep_stamp > "$EB/.soniq-stamp"
 fi
 echo "  ok"
 

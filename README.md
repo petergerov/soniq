@@ -25,7 +25,7 @@ The installer
 1. checks chip, memory and free disk space,
 2. suggests the matching language model (0.6B below 12 GB, 1.7B up to 24 GB, 4B above),
 3. installs what is missing: Apple developer tools, Node.js (portable, in `runtime/`), `cmake` (no Homebrew, no password),
-4. builds acestep.cpp in the tested version (`dea01b4`),
+4. builds acestep.cpp in the tested version (`dea01b4`) with a small patch from `scripts/patches/` (song analysis: text budget by song length, stops when the model repeats itself),
 5. downloads only the models it needs (resumable),
 6. tests whether the language model computes correctly on the graphics chip (otherwise CPU, see below),
 7. sets up the icons for **start / stop** and starts the app.
@@ -149,7 +149,7 @@ git clone https://github.com/petergerov/soniq.git ~/soniq
 cd ~/soniq
 # Build the model server in the tested version (the hash is in scripts/common.sh)
 git clone --recurse-submodules https://github.com/ServeurpersoCom/acestep.cpp engine/acestep.cpp
-(cd engine/acestep.cpp && git checkout dea01b4 && ./buildcuda.sh)     # or ./buildvulkan.sh, ./buildcpu.sh
+(cd engine/acestep.cpp && git checkout dea01b4 && git apply ../../scripts/patches/acestep-understand-budget.patch && ./buildcuda.sh)     # or ./buildvulkan.sh, ./buildcpu.sh
 # Download models: the three fixed ones plus one language model (URL and SHA-256 in scripts/common.sh)
 (cd engine/acestep.cpp && ./models.sh --lm 1.7B --sft) && mkdir -p models && mv engine/acestep.cpp/models/*.gguf models/
 # Operating mode: one server for everything

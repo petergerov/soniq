@@ -43,7 +43,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: engine/acestep.cpp
-          key: acestep-${{ steps.v.outputs.acestep }}-${{ hashFiles('macos/build-app.sh') }}
+          key: acestep-${{ steps.v.outputs.acestep }}-${{ hashFiles('macos/build-app.sh', 'scripts/patches/acestep-*.patch') }}
       - uses: actions/cache@v4
         with:
           path: engine/demucs.cpp

@@ -13,8 +13,9 @@ import type { Translate } from "../i18n/translator.ts";
 export const BRANCH = "main";
 export const REPO = "petergerov/soniq";
 export const REPO_URL = `https://github.com/${REPO}.git`;
-/** Ändern sich diese Dateien (neue acestep.cpp- oder Node-Version), muss der Installer noch einmal laufen. */
+/** Ändern sich diese Dateien (neue acestep.cpp- oder Node-Version, geänderter Patch), muss der Installer noch einmal laufen. */
 const INSTALLER_FILES = ["scripts/common.sh", "scripts/common.ps1"];
+const INSTALLER_DIRS = ["scripts/patches/"];
 
 export interface UpdateServiceDeps {
   root: string;
@@ -57,7 +58,7 @@ export class UpdateService {
       latest: await git.run(["rev-parse", "--short", remote]),
       behind, ahead, changes,
       dirty: Boolean(await git.run(["status", "--porcelain", "--untracked-files=no"])),
-      needs_install: changedFiles.some((f) => INSTALLER_FILES.includes(f)),
+      needs_install: changedFiles.some((f) => INSTALLER_FILES.includes(f) || INSTALLER_DIRS.some((d) => f.startsWith(d))),
     };
   }
 

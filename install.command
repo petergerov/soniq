@@ -189,20 +189,14 @@ cmake --version | head -1
 
 # --- 4. Modellserver (acestep.cpp) ---------------------------------------------
 schritt "Model server acestep.cpp (${ACESTEP_REV:0:7})"
-if [ ! -d "$ENGINE/.git" ]; then
-  mkdir -p "$ROOT/engine"
-  git clone --quiet "$ACESTEP_REPO" "$ENGINE" || abbruch "Downloading acestep.cpp failed."
-fi
-( cd "$ENGINE" \
-  && { git cat-file -e "$ACESTEP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
-  && git checkout --quiet "$ACESTEP_REV" \
-  && git submodule update --init --recursive --quiet ) || abbruch "Could not switch acestep.cpp to version ${ACESTEP_REV:0:7}."
+acestep_checkout || abbruch "Could not switch acestep.cpp to version ${ACESTEP_REV:0:7}."
 
-if "$ENGINE/build/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then   # --help zeigt den kurzen Hash
+if acestep_built "$ENGINE/build"; then
   echo "  already built"
 else
   echo "  building (takes a few minutes) …"
   ( cd "$ENGINE" && ./buildcpu.sh ) > "$DATA/build.log" 2>&1 || abbruch "Build failed, details in data/build.log"
+  acestep_stamp > "$ENGINE/build/.soniq-stamp"
   echo "  done"
 fi
 engine_rpath

@@ -1,0 +1,53 @@
+diff --git a/src/pipeline-understand.cpp b/src/pipeline-understand.cpp
+index 8fc127f..b517170 100644
+--- a/src/pipeline-understand.cpp
++++ b/src/pipeline-understand.cpp
+@@ -18,6 +18,7 @@
+ #include "timer.h"
+ #include "vae-enc.h"
+ 
++#include <algorithm>
+ #include <cmath>
+ #include <cstdint>
+ #include <cstdio>
+@@ -292,8 +293,10 @@ int ace_understand_generate(AceUnderstand *      ctx,
+     std::vector<int> prompt = build_understand_prompt(*bpe, codes.data(), (int) codes.size());
+     fprintf(stderr, "[Understand-Prompt] %zu tokens (%zu codes + framing)\n", prompt.size(), codes.size());
+ 
+-    // The cache holds the prompt and the tokens decoded after it
+-    const int max_tokens = 4096;
++    // The cache holds the prompt and the tokens decoded after it.
++    // Budget by audio length (5 codes per second): metadata and caption take a few hundred tokens, lyrics about
++    // one token per code even for dense rap. Without it a looping decode ran to 4096 tokens (minutes for 20 s).
++    const int max_tokens = std::min(4096, 512 + 2 * (int) codes.size());
+     if ((int) prompt.size() + max_tokens > model->cfg.max_seq_len) {
+         fprintf(stderr, "[Understand] FATAL: prompt %zu + budget %d exceeds context %d\n", prompt.size(), max_tokens,
+                 model->cfg.max_seq_len);
+@@ -350,6 +353,27 @@ int ace_understand_generate(AceUnderstand *      ctx,
+ 
+         gen_tokens.push_back(tok);
+ 
++        // Loop guard (lyrics only): the tail repeats one period of up to 64 tokens over at least 128 tokens and
++        // four periods ("Yo, yo, yo ..."). Keep the first two periods, drop the rest and stop.
++        if (past_think && gen_tokens.size() >= 128) {
++            const size_t n = gen_tokens.size();
++            bool         looped = false;
++            for (size_t p = 1; p <= 64 && !looped; p++) {
++                size_t span = 0;
++                while (span + p < n && span < 1024 && gen_tokens[n - 1 - span] == gen_tokens[n - 1 - span - p]) {
++                    span++;
++                }
++                if (span >= 128 && span >= 4 * p) {
++                    gen_tokens.resize(n - span + p);
++                    fprintf(stderr, "[Understand] Loop of %zu tokens stopped at step %d\n", p, step);
++                    looped = true;
++                }
++            }
++            if (looped) {
++                break;
++            }
++        }
++
+         // Next token forward
+         qw3lm_forward(model, &tok, 1, 0, logits.data());
+     }

@@ -104,6 +104,13 @@ export class SongRepository {
     return this.db.all("SELECT id, status, message, caption FROM songs WHERE status IN ('queued','running') ORDER BY created_at, rowid");
   }
 
+  /** Rechnet gerade ein Song auf ACE-Step (acestep.cpp)? YuE2 und LeVo 2 haben eigene Programme. */
+  aceRunning(): boolean {
+    return !!this.db.get<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM songs WHERE status='running' AND COALESCE(json_extract(params,'$.engine'), 'ace')='ace'",
+    )?.n;
+  }
+
   countActive(): number {
     return this.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM songs WHERE status IN ('queued','running')")?.n ?? 0;
   }

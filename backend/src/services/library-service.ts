@@ -104,6 +104,7 @@ export class LibraryService {
       library: await this.deps.storage.usage(),
       estimates: estimateQueue([...runs.active, ...extractRuns], rates, nowIso()),
       stem_jobs: extracts.length,
+      ace_busy: this.deps.songs.aceRunning() || extracts.length > 0,
     };
   }
 

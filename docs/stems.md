@@ -106,7 +106,7 @@ die Programme von demucs.cpp) und lädt das Core-ML-Modell (`DEMUCS_COREML_FILES
 
 **Wo:** eigener Nav-Tab **Replace** → Route `#/replace` (nicht Teil von Create).
 
-Datei hochladen (WAV, MP3, M4A, FLAC, OGG). Die Länge liest der Browser aus der Datei, das Stilfeld bleibt leer (optional ein kurzes Genre, z. B. `flamenco`). **Tempo und Tonart erkennen** ruft `/understand` auf und übernimmt nur BPM, Tonart, Takt und dieses kurze Genre — den Analyse-Absatz nicht. Dann zwei Modi:
+Datei hochladen (WAV, MP3, M4A, FLAC, OGG). Die Länge liest der Browser aus der Datei, das Stilfeld bleibt leer (optional ein kurzes Genre, z. B. `flamenco`). **Tempo und Tonart erkennen** ruft `/understand` auf (dauert einige Sekunden bis etwa eine Minute; `scripts/patches/acestep-understand-budget.patch` begrenzt den Text nach Songlänge und bricht Wiederholungsschleifen ab, die vorher bis zu 4096 Tokens liefen) und übernimmt nur BPM, Tonart, Takt und dieses kurze Genre — den Analyse-Absatz nicht. Dann zwei Modi:
 
 ### Instrumente ersetzen
 

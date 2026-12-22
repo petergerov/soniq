@@ -28,10 +28,8 @@ mkdir -p "$CACHE"
 
 schritt "Model server acestep.cpp (${ACESTEP_REV:0:7}, portable build)"
 # Ohne -mcpu=native (GGML_NATIVE=OFF): soll auf jedem Apple-Silicon-Mac laufen, nicht nur auf dem Build-Rechner
-if ! "$EB/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then
-  [ -d "$ENGINE/.git" ] || git clone --quiet "$ACESTEP_REPO" "$ENGINE"
-  ( cd "$ENGINE" && { git cat-file -e "$ACESTEP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
-    && git checkout --quiet "$ACESTEP_REV" && git submodule update --init --recursive --quiet )
+if ! acestep_built "$EB"; then
+  acestep_checkout
   # acestep.cpp liest Kommazahlen mit std::from_chars, das Apple erst ab macOS 26 mitliefert. Für ältere macOS
   # den eingebauten Ersatz-Parser erzwingen; nur für diesen Build, die Datei wird danach zurückgesetzt.
   OPS="src/pipeline-synth-ops.cpp"
@@ -45,6 +43,7 @@ if ! "$EB/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then
     || { tail -30 "$OUT/engine-build.log"; exit 1; }
   git -C "$ENGINE" checkout --quiet -- "$OPS"
   trap - EXIT
+  acestep_stamp > "$EB/.soniq-stamp"
 fi
 echo "  ok"
 

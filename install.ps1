@@ -217,15 +217,23 @@ if ($ACE -and -not $Build) {
         & git clone --quiet $ACESTEP_REPO $ENGINE
         if ($LASTEXITCODE -ne 0) { Abbruch "Downloading acestep.cpp failed." }
     }
+    # Quellen auf ACESTEP_REV zurücksetzen und den eigenen Patch anwenden (wie acestep_checkout in common.sh)
+    $patch = Join-Path $ROOT $ACESTEP_PATCH
     Push-Location $ENGINE
+    & git checkout --quiet -- src tools
     & git cat-file -e "$ACESTEP_REV^{commit}" 2>$null
     if ($LASTEXITCODE -ne 0) { & git fetch --quiet origin }
     & git checkout --quiet $ACESTEP_REV
     if ($LASTEXITCODE -ne 0) { Pop-Location; Abbruch "Could not switch acestep.cpp to version $($ACESTEP_REV.Substring(0, 7))." }
     & git submodule update --init --recursive --quiet
+    & git apply --ignore-whitespace $patch
+    if ($LASTEXITCODE -ne 0) { Pop-Location; Abbruch "Could not apply $ACESTEP_PATCH to acestep.cpp." }
     Pop-Location
 
-    if ($ACE -and ((& $ACE --help 2>&1 | Select-Object -First 1) -match $ACESTEP_REV.Substring(0, 7))) {   # --help zeigt den kurzen Hash
+    # Stempel wie acestep_stamp in common.sh: Revision und SHA-256 des Patches
+    $stampFile = Join-Path $ENGINE "build\.soniq-stamp"
+    $stamp = "$ACESTEP_REV $((Get-FileHash -Algorithm SHA256 $patch).Hash.ToLower())"
+    if ($ACE -and (Test-Path $stampFile) -and ((Get-Content $stampFile -First 1) -eq $stamp)) {
         Write-Host "  already built ($($ACESTEP_REV.Substring(0, 7)))"
     } else {
         if (-not (Get-Command cmake -ErrorAction SilentlyContinue)) {
@@ -255,6 +263,7 @@ if ($ACE -and -not $Build) {
         $rc = $LASTEXITCODE
         Pop-Location
         if ($rc -ne 0) { Abbruch "Build failed, details in data\build.log" }
+        $stamp | Set-Content $stampFile
         Write-Host "  done"
     }
 }

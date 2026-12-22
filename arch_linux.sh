@@ -541,23 +541,10 @@ installiere() {
 
   # 5. Modellserver (acestep.cpp) bauen
   schritt "5. Building model server acestep.cpp ($CHOSEN_BACKEND)"
-  mkdir -p "$ROOT/engine"
-  if [ ! -d "$ENGINE/.git" ]; then
-    echo "  Cloning acestep.cpp..."
-    git clone --quiet "$ACESTEP_REPO" "$ENGINE" || abbruch "Cloning acestep.cpp failed."
-  fi
-
-  ( cd "$ENGINE" \
-    && { git cat-file -e "$ACESTEP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
-    && git checkout --quiet "$ACESTEP_REV" \
-    && git submodule update --init --recursive --quiet ) || abbruch "Could not switch to version ${ACESTEP_REV:0:7}."
+  acestep_checkout || abbruch "Could not switch to version ${ACESTEP_REV:0:7}."
 
   local BUILD_NEEDED=0
-  if [ "$REBUILD" = 1 ]; then
-    BUILD_NEEDED=1
-  elif [ ! -x "$ENGINE/build/ace-server" ]; then
-    BUILD_NEEDED=1
-  elif ! "$ENGINE/build/ace-server" --help 2>&1 | head -1 | grep -q "${ACESTEP_REV:0:7}"; then
+  if [ "$REBUILD" = 1 ] || ! acestep_built "$ENGINE/build"; then
     BUILD_NEEDED=1
   fi
 
@@ -601,6 +588,7 @@ installiere() {
         abbruch "Build failed. Details in data/build.log"
       fi
     }
+    acestep_stamp > "$ENGINE/build/.soniq-stamp"
     echo "  ✓ Build finished."
   else
     echo "  ✓ acestep.cpp is already built (${ACESTEP_REV:0:7})."

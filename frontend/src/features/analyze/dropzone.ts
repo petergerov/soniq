@@ -20,6 +20,10 @@ export interface DropzoneDeps {
    * false = Hochladen fehlgeschlagen (die Meldung steht dann am Cover).
    */
   onCover: (file: File, analysis: AnalyzeResult | null) => Promise<boolean>;
+  /** Rechnet ACE-Step gerade an einem Song oder an Spuren? Dann teilt sich die Analyse den Modellserver damit. */
+  aceBusy: () => boolean;
+  /** Warteschlange jetzt neu laden (danach stimmt aceBusy) */
+  refreshQueue: () => Promise<void>;
 }
 
 export class Dropzone {
@@ -33,6 +37,8 @@ export class Dropzone {
   /** Abgelegte Datei, schon in einer Fassung, die der Modellserver liest (WAV oder MP3) */
   private file: File | null = null;
   private hideTimer: number | undefined;
+  /** Takt der Zeitanzeige, solange eine Analyse läuft */
+  private clock: number | undefined;
 
   constructor(deps: DropzoneDeps) {
     this.deps = deps;
@@ -85,7 +91,7 @@ export class Dropzone {
     const { t } = this.deps;
     this.busy(t("analyzing", file.name));
     try {
-      this.deps.onAnalysis(await this.deps.api.analyze(file));
+      this.deps.onAnalysis(await this.analyze(file));
       this.show("ok", t("analyzed", file.name));
     } catch (err) {
       this.show("err", `${t("error")}: ${(err as Error).message}`);
@@ -101,11 +107,44 @@ export class Dropzone {
     this.busy(t("analyzing", file.name));
     try {
       // Ohne Analyse geht das Cover trotzdem, nur ohne Lyrics und Tempo der Datei
-      const analysis = await this.deps.api.analyze(file).catch(() => null);
+      const analysis = await this.analyze(file).catch(() => null);
       if (await this.deps.onCover(file, analysis)) this.show("ok", t("src_covered", file.name));
       else this.show("", t("src_chosen", file.name));
     } finally {
       this.busy("");
+    }
+  }
+
+  /**
+   * Datei analysieren und dabei die vergangene Zeit zeigen. Rechnet ACE-Step beim Start noch an einem Song oder an Spuren,
+   * steht dabei, dass es länger dauern kann: der ace-server rechnet seine Aufträge nacheinander und schiebt die Analyse
+   * zwischen deren Schritte. Ist er einmal frei, rechnet er nur noch an der Analyse (der Hinweis kommt nicht wieder).
+   */
+  private async analyze(file: File): Promise<AnalyzeResult> {
+    const { t } = this.deps;
+    const started = performance.now();
+    let waiting = false;
+    let done = false;
+    const tick = () => {
+      if (done) return;
+      if (waiting && !this.deps.aceBusy()) waiting = false;
+      const s = Math.floor((performance.now() - started) / 1000);
+      const time = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+      this.show("busy", [`${t("analyzing", file.name)} ${time}`, waiting ? t("analyze_waiting") : ""].filter(Boolean).join(" · "));
+    };
+    void this.deps.refreshQueue().then(() => {
+      waiting = this.deps.aceBusy();
+      tick();
+    });
+    clearInterval(this.clock);
+    this.clock = window.setInterval(tick, 1000);
+    tick();
+    try {
+      return await this.deps.api.analyze(file);
+    } finally {
+      done = true;
+      clearInterval(this.clock);
+      this.clock = undefined;
     }
   }
 

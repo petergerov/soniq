@@ -40,7 +40,7 @@ jobs:
       - uses: actions/cache@v4
         with:
           path: engine/acestep.cpp
-          key: acestep-deb-${{ matrix.deb_arch }}-${{ steps.v.outputs.acestep }}-${{ hashFiles('linux/build-deb.sh') }}
+          key: acestep-deb-${{ matrix.deb_arch }}-${{ steps.v.outputs.acestep }}-${{ hashFiles('linux/build-deb.sh', 'scripts/patches/acestep-*.patch') }}
       - uses: actions/cache@v4
         with:
           path: engine/demucs.cpp

@@ -377,6 +377,8 @@ export interface QueueInfo {
   estimates: Record<string, number>;
   /** Herauslösen auf fertigen Songs (zählen zur Warteschlange, der Song bleibt "done") */
   stem_jobs: number;
+  /** ACE-Step rechnet gerade (Song oder Spuren): eine Analyse teilt sich den Modellserver damit und dauert länger */
+  ace_busy?: boolean;
 }
 
 export type DitModel = "standard" | "xl";

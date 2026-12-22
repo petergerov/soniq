@@ -17,6 +17,8 @@ export class LibraryStore {
   stats: QueueInfo["library"] | null = null;
   /** Songs, die gerade gerechnet werden oder warten */
   activeCount = 0;
+  /** ACE-Step rechnet gerade an einem Song oder an Spuren */
+  aceBusy = false;
   /** Geschätzte Sekunden bis „fertig“ je laufendem/wartendem Song */
   estimates: Record<string, number> = {};
   /** IDs der gerade laufenden Songs */
@@ -84,6 +86,7 @@ export class LibraryStore {
       }
       const queue = await this.api.queue();
       this.activeCount = queue.running.length + queue.queued + (queue.stem_jobs ?? 0);
+      this.aceBusy = queue.ace_busy ?? false;
       this.estimates = queue.estimates ?? {};
       this.runningIds = queue.running.map((r) => r.id);
       busy = this.activeCount > 0 || this.songs.some((s) => s.stems_pending > 0);

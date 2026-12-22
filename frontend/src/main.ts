@@ -52,7 +52,10 @@ const drag = new SongDrag();
 const form = new GeneratorForm({
   api, t, targetFolder: () => store.targetFolder, onQueued: () => void store.refresh(), preferredTerms: () => store.favoriteTerms,
 });
-new Dropzone({ api, t, onAnalysis: (result) => form.applyAnalysis(result), onCover: (file, analysis) => form.coverFile(file, analysis) });
+new Dropzone({
+  api, t, onAnalysis: (result) => form.applyAnalysis(result), onCover: (file, analysis) => form.coverFile(file, analysis),
+  aceBusy: () => store.aceBusy, refreshQueue: () => store.refresh(),
+});
 const replace = new ReplaceView({
   api, t, targetFolder: () => store.targetFolder, onQueued: () => { void store.refresh(); router.go("library"); },
   demucs: () => store.demucs,

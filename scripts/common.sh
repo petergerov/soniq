@@ -13,6 +13,9 @@ LM_PORT=8086      # ace-server Sprachmodell (nur im Modus "split", auf CPU)
 # Getestete acestep.cpp-Version (voller Commit-Hash); neuere könnten die API ändern.
 ACESTEP_REPO="https://github.com/ServeurpersoCom/acestep.cpp"
 ACESTEP_REV="dea01b490beb0a58dfd6d4b8d37bfb8392236176"
+# Eigene Änderung daran: die Analyse (/understand) schreibt höchstens so viel Text, wie zur Songlänge passt, und bricht
+# ab, wenn sie sich wiederholt. Jeder Build von acestep.cpp wendet ihn an (acestep_checkout, Stempel acestep_stamp).
+ACESTEP_PATCH="scripts/patches/acestep-understand-budget.patch"
 # Modelle: feste Revision des Hugging-Face-Repos, Dateien werden nach dem Download per SHA-256 geprüft.
 HF_BASE="https://huggingface.co/Serveurperso/ACE-Step-1.5-GGUF/resolve/666ac70204440867d8c01ba4b119cc79c95b370a"
 # Datei:Größe in MB:SHA-256. xl-sft ist das optionale XL-Klangmodell (nur auf Wunsch geladen), lm-* wird nach Auswahl geladen,
@@ -289,6 +292,31 @@ yue2_args() {
   model=$(echo "$YUE2_FILES" | sed -n '1s/:.*//p')
   vae=$(echo "$YUE2_FILES" | sed -n '2s/:.*//p')
   YUE2_ARGS=(--host 127.0.0.1 --port "$YUE_PORT" --model "$YUE2_MODELS/$model" --vae "$YUE2_MODELS/$vae")
+}
+
+# --- acestep.cpp -----------------------------------------------------------------
+# Stempel eines Builds: Revision und Patch. Steht er in <Build-Ordner>/.soniq-stamp, ist der Build aktuell.
+acestep_stamp() {
+  echo "$ACESTEP_REV $(sha256_of "$ROOT/$ACESTEP_PATCH")"
+}
+
+# Liegt in Build-Ordner $1 ein ace-server mit derselben Revision und demselben Patch?
+acestep_built() {
+  [ -x "$1/ace-server" ] && [ "$(cat "$1/.soniq-stamp" 2>/dev/null)" = "$(acestep_stamp)" ]
+}
+
+# acestep.cpp nach $ENGINE holen, auf ACESTEP_REV setzen und den Patch anwenden. Setzt vorher src/ und tools/ zurück
+# (im geklonten acestep.cpp ändert dort nur dieser Patch etwas), damit er auch auf einen schon gepatchten Stand passt.
+acestep_checkout() {
+  if [ ! -d "$ENGINE/.git" ]; then
+    mkdir -p "$(dirname "$ENGINE")" && git clone --quiet "$ACESTEP_REPO" "$ENGINE" || return 1
+  fi
+  ( cd "$ENGINE" \
+    && git checkout --quiet -- src tools \
+    && { git cat-file -e "$ACESTEP_REV^{commit}" 2>/dev/null || git fetch --quiet origin; } \
+    && git checkout --quiet "$ACESTEP_REV" \
+    && git submodule update --init --recursive --quiet \
+    && git apply "$ROOT/$ACESTEP_PATCH" )
 }
 
 # --- LeVo 2 ---------------------------------------------------------------------
