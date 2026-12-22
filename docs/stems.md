@@ -117,7 +117,10 @@ Upload ist ein **Mix**. Man wählt:
 
 Ablauf im Hintergrund:
 
-1. Jeder Keeper: **`extract`** aus dem Upload  
+1. Jeder Keeper herauslösen: mit **Demucs**, wenn es die Spur kennt (Drums, Bass, Gesang; Gitarre und Keyboard mit
+   htdemucs_6s), ein Lauf für alle, sonst **`extract`** aus dem Upload. Die Demucs-Spuren werden auf 48 kHz stereo
+   gebracht wie die Spuren von ACE-Step. Gemessen (138-s-MP3, Gesang und Bass behalten, Drums neu): 190 s statt 9 min,
+   Demucs davon unter 40 s; die behaltenen Spuren liegen sample-genau auf der Aufnahme.  
 2. Jeder Ersatz: **`lego`**, Backing = Summe der herausgelösten Keeper (+ schon fertige Ersetzungen), Reihenfolge Rhythmus zuerst. Die Caption ist nicht der ganze Analyse-Absatz: bei Fließtext bleiben Genre, Stimmung und die Rolle dieser Spur (z. B. „flamenco“ und „supportive acoustic bassline“), damit Schlagzeug nicht die Gitarren-Läufe nachspielt. Komma-Stichworte wie beim Spur-für-Spur-Stil bleiben wie bisher.  
 3. Mix = Keeper + neue Spuren (peak-normalisiert). Der Upload wird gespeichert, steckt aber **nicht** im Mix — die alten Instrumente der Ersatz-Gruppe sind weg.
 

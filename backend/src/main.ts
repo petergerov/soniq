@@ -116,7 +116,7 @@ async function main(): Promise<void> {
   const extract = new ExtractTracks({ stems, songs, storage, stemsAvailable, demucs, decoder });
   const versions = new StemVersions({ stems, songs, storage, stemsAvailable });
   const revoice = new Revoice({ stems, songs, extract, versions, stemsAvailable, demucsAvailable: (m) => demucs.available(m) });
-  const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id) });
+  const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id), demucs, decoder });
   const sources = new SourceAudio({ songs, storage });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({

@@ -1,7 +1,10 @@
 // Ersetzen / Begleiten (newfeatures.md, Feature C):
-//   replace    = Keeper mit `extract` herauslösen, dann Ersatzspuren mit `lego` auf deren Summe
+//   replace    = Keeper herauslösen (Demucs, was es kennt, sonst ACE-Step `extract`), dann Ersatzspuren mit `lego` auf
+//                deren Summe
 //   accompany  = `lego` nacheinander auf der (schon isolierten) Aufnahme
-import type { SongParams, SongResultMeta, StemKind, StemTrack } from "../../../shared/api.ts";
+import { DEMUCS_TRACKS, OTHER_TRACK, type DemucsModel, type SongParams, type SongResultMeta, type StemKind, type StemTrack } from "../../../shared/api.ts";
+import type { AudioDecoder } from "../infrastructure/audio-decoder.ts";
+import type { DemucsSeparator } from "../infrastructure/demucs-separator.ts";
 import type { MusicEngine, ProgressReporter } from "../domain/music-engine.ts";
 import { newId } from "../domain/ids.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
@@ -14,6 +17,25 @@ export interface ReplaceAccompanyDeps {
   stems: StemRepository;
   storage: SongStorage;
   removeStems: (songId: string) => Promise<void>;
+  /** Behaltene Spuren mit Demucs herauslösen (schneller und sauberer als ACE-Step extract) */
+  demucs?: Pick<DemucsSeparator, "available" | "separate">;
+  /** Liest die Aufnahme als PCM für Demucs (WAV, MP3) */
+  decoder?: Pick<AudioDecoder, "canDecode" | "decode">;
+}
+
+/** Format der Spuren von ACE-Step; die Spuren von Demucs haben die Rate der Aufnahme und werden darauf gebracht */
+const ENGINE_RATE = 48000;
+const ENGINE_CHANNELS = 2;
+
+/**
+ * Welches Demucs-Modell löst die Keeper heraus? Gitarre oder Keyboard gibt es nur bei htdemucs_6s, sonst htdemucs
+ * (bessere Trennung). Nichts, wenn Demucs keinen der Keeper kennt oder nicht da ist.
+ */
+export function demucsFor(keepers: readonly StemTrack[], available: (m: DemucsModel) => boolean): DemucsModel | null {
+  const six = keepers.some((t) => t !== OTHER_TRACK && DEMUCS_TRACKS.demucs_6s.includes(t) && !DEMUCS_TRACKS.demucs_ft.includes(t));
+  const order: DemucsModel[] = six ? ["demucs_6s"] : ["demucs_ft", "demucs_6s"];
+  const model = order.find((m) => available(m));
+  return model && keepers.some((t) => t !== OTHER_TRACK && DEMUCS_TRACKS[model].includes(t)) ? model : null;
 }
 
 export interface ReplaceAccompanyResult {
@@ -61,8 +83,27 @@ export class ReplaceAccompany {
     const total = keepers.length + replacements.length;
     await this.deps.removeStems(songId);
 
+    // Demucs für die Keeper, die es kennt (ein Lauf für alle), ACE-Step extract für den Rest
+    const { demucs, decoder } = this.deps;
+    const model = demucs && decoder?.canDecode(sourceName) ? demucsFor(keepers, (m) => demucs.available(m)) : null;
+    const byDemucs = new Set(model ? keepers.filter((t) => t !== OTHER_TRACK && DEMUCS_TRACKS[model].includes(t)) : []);
     const kept: Pcm[] = [];
+    if (model && byDemucs.size) {
+      progress(`Demucs ${byDemucs.size} Stems · ${elapsed()}`);
+      const tick = setInterval(() => progress(`Demucs ${byDemucs.size} Stems · ${elapsed()}`), 2000);
+      try {
+        const separated = await demucs!.separate(model, await decoder!.decode(sourceName, source, signal), signal);
+        for (const [i, track] of keepers.entries()) {
+          const pcm = byDemucs.has(track) ? separated.get(track) : undefined;
+          if (!pcm) continue;
+          kept.push(await this.save(songId, track, "extracted", i, conform(pcm, ENGINE_RATE, ENGINE_CHANNELS), depth));
+        }
+      } finally {
+        clearInterval(tick);
+      }
+    }
     for (const [i, track] of keepers.entries()) {
+      if (byDemucs.has(track)) continue;
       const pcm = await this.one(songId, {
         task: "extract", track, kind: "extracted", position: i, source, sourceName,
         caption: params.caption, lyrics: VOCAL_TRACKS.includes(track) ? meta.lyrics ?? INSTRUMENTAL : INSTRUMENTAL,
@@ -130,6 +171,17 @@ export class ReplaceAccompany {
     const file = `${songId}.wav`;
     await this.deps.storage.save(file, encodeWav(limitPeak(mix(added)), depth));
     return { file, meta };
+  }
+
+  /** Fertige Spur (z. B. von Demucs) speichern und eintragen */
+  private async save(songId: string, track: StemTrack, kind: StemKind, position: number, pcm: Pcm, depth: WavDepth): Promise<Pcm> {
+    const { stems, storage } = this.deps;
+    const id = newId();
+    stems.insert({ id, songId, track, kind, position, createdAt: nowIso() });
+    const file = stemFileName(songId, track, kind);
+    await storage.save(file, encodeWav(pcm, depth));
+    stems.markDone(id, file, nowIso());
+    return pcm;
   }
 
   private async one(songId: string, o: {

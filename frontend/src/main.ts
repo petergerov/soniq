@@ -55,6 +55,7 @@ const form = new GeneratorForm({
 new Dropzone({ api, t, onAnalysis: (result) => form.applyAnalysis(result), onCover: (file, analysis) => form.coverFile(file, analysis) });
 const replace = new ReplaceView({
   api, t, targetFolder: () => store.targetFolder, onQueued: () => { void store.refresh(); router.go("library"); },
+  demucs: () => store.demucs,
 });
 void api.settings().then((s) => {
   setPackagedApp(s.packaged);

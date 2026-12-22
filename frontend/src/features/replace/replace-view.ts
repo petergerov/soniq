@@ -1,6 +1,6 @@
 // Ersetzen / Begleiten (newfeatures.md C): Datei hochladen, Keeper herauslösen, neue Spuren mit lego.
 // Die Datei wird lokal gelesen. Tempo und Tonart kommen nur auf Knopfdruck vom Sprachmodell.
-import { STEM_TRACKS, type AnalyzeResult, type StemIntent, type StemTrack } from "../../../../shared/api.ts";
+import { DEMUCS_TRACKS, STEM_TRACKS, type AnalyzeResult, type DemucsModel, type StemIntent, type StemTrack } from "../../../../shared/api.ts";
 import { pieceStyle } from "../../../../shared/piece-style.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";
@@ -32,6 +32,8 @@ export interface ReplaceViewDeps {
   t: Translate;
   targetFolder: () => string | null;
   onQueued: () => void;
+  /** Demucs-Modelle: behaltene Spuren, die Demucs kennt, kosten fast keine Zeit */
+  demucs: () => Record<DemucsModel, boolean>;
 }
 
 export class ReplaceView {
@@ -246,7 +248,14 @@ export class ReplaceView {
       : !this.file ? t("replace_need_file")
       : replace && !nKeep ? t("replace_need_keepers")
       : !nNew ? t("replace_need_tracks")
-      : replace ? t("replace_hint", nKeep, nNew) : t("accompany_hint", nNew);
+      : replace ? t("replace_hint", nKeep, nNew, Math.max(1, this.aceKeepers() + nNew)) : t("accompany_hint", nNew);
+  }
+
+  /** Behaltene Spuren, die ACE-Step herauslösen muss (die anderen trennt Demucs in Sekunden, siehe demucsFor im Server) */
+  private aceKeepers(): number {
+    const demucs = this.deps.demucs();
+    const known = new Set<StemTrack>(demucs.demucs_6s ? DEMUCS_TRACKS.demucs_6s : demucs.demucs_ft ? DEMUCS_TRACKS.demucs_ft : []);
+    return STEM_TRACKS.filter((x) => this.keep.has(x) && !known.has(x)).length;
   }
 
   private chips(on: Set<StemTrack>): string {
