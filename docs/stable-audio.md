@@ -41,6 +41,11 @@ Spracherkennung von macOS verstand fast den ganzen Text, 81 % (Rock) und 89 % (D
 der Tonart der Band (Zufall 58 %). Die Band kennt den Aufbau des Texts nicht: Der Gesang begann trotz `[Intro]` fast
 sofort und endete nach etwa 40 s, weil der Text zu Ende war. Für die gewählte Länge also genug Text schreiben.
 
+Ende-zu-Ende-Test mit je 30 s: etwa 2 Minuten je Song. Von sechs verschiedenen Songs (mit dem Vorversuch) war einer
+unverständlich, mit demselben Seed wieder, mit zwei anderen Seeds nicht. Lieber zwei Versionen erzeugen.
+
+**MIDI:** „Aus den Spuren“ enthält nur den Gesang, denn „Sonstiges“ lässt der Export aus. Mit Band: „Aus dem Mix“.
+
 ## Messung (M2 Pro, 32 GB, Metal, Q8, 8 Schritte)
 
 | 60 s Musik | ACE-Step XL (50 Schritte) | Stable Audio 3 Medium |

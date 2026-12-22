@@ -28,6 +28,18 @@ export function hasStableVocals(params: SongParams): boolean {
   return params.engine === "stable" && params.lyrics !== INSTRUMENTAL;
 }
 
+const PEAK = 0.95;
+
+function peakOf(pcm: Pcm): number {
+  let peak = 0;
+  for (const v of pcm.samples) peak = Math.max(peak, Math.abs(v));
+  return peak;
+}
+
+function scale(pcm: Pcm, gain: number): Pcm {
+  return gain === 1 ? pcm : { ...pcm, samples: pcm.samples.map((v) => v * gain) };
+}
+
 export class StableVocals {
   private readonly deps: StableVocalsDeps;
 
@@ -66,9 +78,12 @@ export class StableVocals {
     // Stable Audio liefert 44,1 kHz, ACE-Step 48 kHz: gemischt wird im Format von ACE-Step
     const backing = conform(played, sung.sampleRate, sung.channels);
     const file = `${songId}.wav`;
-    await this.deps.storage.save(file, encodeWav(limitPeak(mix([backing, sung])), depth));
-    await this.save(songId, OTHER_TRACK, 0, backing, depth);
-    await this.save(songId, "vocals", 1, sung, depth);
+    // Alle drei Dateien mit demselben Faktor leiser: Der Mix bleibt genau die Summe der Spuren, und keine übersteuert
+    const sum = mix([backing, sung]);
+    const gain = Math.min(1, ...[sum, backing, sung].map((pcm) => PEAK / Math.max(peakOf(pcm), 1e-9)));
+    await this.deps.storage.save(file, encodeWav(scale(sum, gain), depth));
+    await this.save(songId, OTHER_TRACK, 0, scale(backing, gain), depth);
+    await this.save(songId, "vocals", 1, scale(sung, gain), depth);
     return { file, meta };
   }
 
