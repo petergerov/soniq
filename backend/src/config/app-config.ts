@@ -44,6 +44,9 @@ export interface AppConfig {
   /** Vierte Engine Stable Audio 3 (nur über den Installer): audiocpp_cli mit stable_audio, Ordner des Modells */
   stableAudioBin: string;
   stableAudioModelsDir: string;
+  /** Fünfte Engine MiniMax-Music3 (nur über den Installer): audiocpp_cli mit minimax_music3, Ordner des Modells */
+  minimaxBin: string;
+  minimaxModelsDir: string;
   /** mp3-codec von acestep.cpp (neben ace-server): wandelt die WAVs von LeVo 2 ins gewählte Ausgabeformat */
   codecBin: string;
   platform: NodeJS.Platform;
@@ -115,6 +118,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env, argv: string[] 
     speechBin: env.MG_SPEECH_BIN ? resolve(env.MG_SPEECH_BIN) : join(root, "engine", "speech", "soniq-speech"),
     stableAudioBin: env.MG_STABLE_AUDIO_BIN ? resolve(env.MG_STABLE_AUDIO_BIN) : join(root, "engine", "audio.cpp", "build", "stable-audio", "bin", "audiocpp_cli"),
     stableAudioModelsDir: join(modelsDir, "stable-audio"),
+    minimaxBin: env.MG_MINIMAX_BIN ? resolve(env.MG_MINIMAX_BIN) : join(root, "engine", "audio.cpp", "build", "minimax-music3", "bin", "audiocpp_cli"),
+    minimaxModelsDir: join(modelsDir, "minimax-music3"),
     codecBin: join(dirname(env.MG_ENGINE_BIN ? resolve(env.MG_ENGINE_BIN) : join(root, "engine", "acestep.cpp", "build", "ace-server")), "mp3-codec"),
     platform: process.platform,
     packaged: env.MG_PACKAGED === "1",

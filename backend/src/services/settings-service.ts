@@ -39,6 +39,7 @@ export interface SettingsServiceDeps {
   speechAvailable: () => boolean;
   /** Vierte Engine Stable Audio 3 (nur über den Installer) */
   stableAudioAvailable: () => boolean;
+  minimaxAvailable: () => boolean;
 }
 
 const POSITIVE_NUMBERS = ["timeout_minutes", "poll_interval"] as const;
@@ -71,6 +72,7 @@ export class SettingsService {
       yue2_supported: this.deps.yue2.supported(),
       levo2_available: this.deps.levo2.available(),
       stable_available: this.deps.stableAudioAvailable(),
+      minimax_available: this.deps.minimaxAvailable(),
       midi_available: this.deps.midiAvailable(),
       speech_available: this.deps.speechAvailable(),
     };

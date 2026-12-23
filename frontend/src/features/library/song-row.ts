@@ -90,6 +90,7 @@ function metaLine(song: Song, t: Translate): string {
     p.engine === "yue2" && "YuE2",
     p.engine === "levo2" && "LeVo 2",
     p.engine === "stable" && (p.lyrics === "[Instrumental]" ? "Stable Audio" : "Stable Audio + ACE-Step"),
+    p.engine === "minimax" && "MiniMax-Music3",
     p.mode === "repaint" && p.repaint && t("repaint_badge", `${formatDuration(p.repaint.start)}–${formatDuration(p.repaint.end)}`),
     p.mode === "cover" && p.cover && t("cover_badge", p.cover.source.name),
     m.bpm && `${m.bpm}BPM`,

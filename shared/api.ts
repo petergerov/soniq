@@ -70,9 +70,9 @@ export interface LoraList {
  * eine Partitur und singt sie dann, Tempo, Tonart und Takt wählt es selbst), LeVo 2 (LeVo2.cpp, nur ganze Songs,
  * warmer Band-Klang, sehr langsam; Lizenz nur für Forschung und privat, darum nur über den Installer) oder Stable Audio 3
  * Medium ("stable", audio.cpp, sehr schnell, nur Instrumentals; bei Songs mit Gesang singt ACE-Step über die Band; nur
- * über den Installer).
+ * über den Installer) oder MiniMax-Music3 ("minimax", audio.cpp, nur ganze Songs, sehr langsam; nur über den Installer).
  */
-export const MUSIC_ENGINES = ["ace", "yue2", "levo2", "stable"] as const;
+export const MUSIC_ENGINES = ["ace", "yue2", "levo2", "stable", "minimax"] as const;
 export type MusicEngineId = (typeof MUSIC_ENGINES)[number];
 
 /** Parameter, mit denen ein Song erzeugt wurde (so an den Modellserver geschickt). */
@@ -217,7 +217,7 @@ export interface GenerateRequest extends Sampling, LoraChoice {
   tracks?: StemTrack[];
   /** Bei mode "cover" */
   cover?: CoverSettings;
-  /** Fehlt = ACE-Step; "stable", YuE2 und LeVo 2 nur mit mode "full", "stable" mit Gesang braucht das Spuren-Modell (siehe SettingsView.yue2_available, levo2_available) */
+  /** Fehlt = ACE-Step; "stable", "minimax", YuE2 und LeVo 2 nur mit mode "full", "stable" mit Gesang braucht das Spuren-Modell (siehe SettingsView.yue2_available, levo2_available) */
   engine?: MusicEngineId;
   group_id?: string | null;
   folder_id?: string | null;
@@ -491,6 +491,8 @@ export interface SettingsView extends Settings {
   levo2_available: boolean;
   /** Stable Audio 3 ist eingerichtet (audiocpp_cli mit stable_audio und Modell, nur über den Installer) */
   stable_available?: boolean;
+  /** MiniMax-Music3 ist eingerichtet (audiocpp_cli mit minimax_music3 und Modell, nur über den Installer) */
+  minimax_available?: boolean;
   /** MIDI-Export eingerichtet (MuScriptor über den Installer): ⋮ › Download › MIDI aus dem Mix, bei Songs mit Spuren auch daraus */
   midi_available?: boolean;
   /** Lyrics eines Originals lassen sich erkennen (Spracherkennung von macOS, nur lokale Installation) */

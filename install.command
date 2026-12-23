@@ -11,6 +11,8 @@
 #            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (5,3 GB mit den Modellen für Cover, im Formular unter „Engine“)
 #            --stable-audio  zusätzlich die vierte Engine Stable Audio 3 bauen und laden (3,6 GB, nur Instrumentals; wer das
 #                         angibt, nimmt die Stability AI Community License an)
+#            --minimax    zusätzlich die fünfte Engine MiniMax-Music3 bauen und laden (8 GB, sehr langsam; wer das angibt,
+#                         nimmt die MiniMax-Music3 Community License an)
 #            --no-start   App am Ende nicht starten
 #
 # Immer dabei: die dritte Engine LeVo 2 (LeVo2.cpp, 6,3 GB, im Formular unter „Engine“). Ihre Lizenz erlaubt nur
@@ -19,7 +21,7 @@
 source "$(dirname "$0")/scripts/common.sh"
 cd "$ROOT" || exit 1
 
-AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0; YUE2=0; STABLE_AUDIO=0
+AUTO=0; START=1; LM_SIZE=""; XL=0; STEMS=0; XL_STEMS=0; YUE2=0; STABLE_AUDIO=0; MINIMAX=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --yes) AUTO=1 ;;
@@ -29,6 +31,7 @@ while [ $# -gt 0 ]; do
     --xl-stems) XL_STEMS=1 ;;
     --yue2) YUE2=1 ;;
     --stable-audio) STABLE_AUDIO=1 ;;
+    --minimax) MINIMAX=1 ;;
     --lm) LM_SIZE="$2"; shift ;;
   esac
   shift
@@ -139,6 +142,17 @@ if [ "$STABLE_AUDIO" != 1 ] && [ "$AUTO" != 1 ]; then
   [[ "$a" =~ ^[yY] ]] && STABLE_AUDIO=1
 fi
 [ "$STABLE_AUDIO" = 1 ] && echo "  → plus Stable Audio 3 Medium"
+# MiniMax-Music3: ebenso
+[ -f "$MINIMAX_MODELS/language_model_q4_0.gguf" ] && MINIMAX=1
+if [ "$MINIMAX" != 1 ] && [ "$AUTO" != 1 ] && [ "$RAM_GB" -ge 24 ]; then
+  echo ""
+  echo "  MiniMax-Music3 (optional engine, 8 GB): whole songs with vocals, but very slow (about 15 min per minute of music on an M2 Pro)."
+  echo "  MiniMax-Music3 Community License (free up to 20 million US dollars annual revenue; commercial products must show the name):"
+  echo "  https://huggingface.co/audio-cpp/MiniMax-Music3-GGUF"
+  read -r -p "  Accept the license and download MiniMax-Music3 as well? [Enter = no, y = yes] " a
+  [[ "$a" =~ ^[yY] ]] && MINIMAX=1
+fi
+[ "$MINIMAX" = 1 ] && echo "  → plus MiniMax-Music3"
 echo "  → plus LeVo 2 (third engine; its license allows research and private use only, no commercial use)"
 echo "  → plus MuScriptor for MIDI export (1.2 GB; license CC BY-NC 4.0, no commercial use)"
 
@@ -178,6 +192,12 @@ if [ "$STABLE_AUDIO" = 1 ]; then
   for e in $STABLE_AUDIO_FILES; do
     IFS=: read -r f mb _ <<< "$e"
     [ -f "$STABLE_AUDIO_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
+  done
+fi
+if [ "$MINIMAX" = 1 ]; then
+  for e in $MINIMAX_FILES; do
+    IFS=: read -r f mb _ <<< "$e"
+    [ -f "$MINIMAX_MODELS/$f" ] || NEED_MB=$(( NEED_MB + mb ))
   done
 fi
 NEED_GB=$(( (NEED_MB + 1023) / 1024 + 3 ))   # + Build, Node.js und etwas Platz für Songs
@@ -271,6 +291,14 @@ if [ "$STABLE_AUDIO" = 1 ]; then
   echo "  done"
 fi
 
+# --- 4g. Fünfte Engine MiniMax-Music3 (nur auf Wunsch), ebenfalls audio.cpp --------
+if [ "$MINIMAX" = 1 ]; then
+  schritt "Fifth engine MiniMax-Music3 audio.cpp (${AUDIOCPP_REV:0:7})"
+  echo "  building if needed (takes a few minutes) …"
+  minimax_build > "$DATA/minimax-build.log" 2>&1 || abbruch "Building audio.cpp for MiniMax-Music3 failed, details in data/minimax-build.log"
+  echo "  done"
+fi
+
 # --- 5. Modelle -----------------------------------------------------------------
 schritt "Downloading models"
 mkdir -p "$MODELS"
@@ -303,6 +331,10 @@ muscriptor_models || abbruch "Downloading the MuScriptor model failed. Running i
 if [ "$STABLE_AUDIO" = 1 ]; then
   echo "  Stable Audio 3 (fourth engine):"
   stable_audio_models || abbruch "Downloading the Stable Audio model failed. Running install again resumes the download."
+fi
+if [ "$MINIMAX" = 1 ]; then
+  echo "  MiniMax-Music3 (fifth engine):"
+  minimax_models || abbruch "Downloading MiniMax-Music3 failed. Running install again resumes the download."
 fi
 # Der Modellserver liest die Modellliste nur beim Start: nach neuen Modellen laufende Server beenden, ON startet sie neu.
 if [ "$NEW_MODELS" = 1 ]; then

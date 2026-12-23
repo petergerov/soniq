@@ -21,6 +21,8 @@ import { Yue2Engine } from "./infrastructure/yue2-engine.ts";
 import { Yue2Install } from "./infrastructure/yue2-install.ts";
 import { Levo2Engine } from "./infrastructure/levo2-engine.ts";
 import { Levo2Install } from "./infrastructure/levo2-install.ts";
+import { MinimaxEngine } from "./infrastructure/minimax-engine.ts";
+import { MinimaxInstall } from "./infrastructure/minimax-install.ts";
 import { StableAudioEngine } from "./infrastructure/stable-audio-engine.ts";
 import { SpeechRecognizer } from "./infrastructure/speech-recognizer.ts";
 import { StableAudioInstall } from "./infrastructure/stable-audio-install.ts";
@@ -116,6 +118,12 @@ async function main(): Promise<void> {
     install: stableAudio, tmpDir: join(config.dataDir, "tmp"), codecBin: config.codecBin, platform: config.platform,
   });
 
+  // Fünfte Engine MiniMax-Music3: nur ganze Songs, ebenfalls audiocpp_cli je Song, nur über install.command
+  const minimax = new MinimaxInstall(config.minimaxBin, config.minimaxModelsDir, catalog.minimax.files);
+  const minimaxFactory: MusicEngineFactory = (s) => new MinimaxEngine(s, {
+    install: minimax, tmpDir: join(config.dataDir, "tmp"), codecBin: config.codecBin, platform: config.platform,
+  });
+
   // Services
   const stems = new StemRepository(db);
   const stemService = new StemService({ stems, songs, storage });
@@ -142,7 +150,7 @@ async function main(): Promise<void> {
   const sources = new SourceAudio({ songs, storage, speech });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({
-    songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, stableVocals, keepAwake: createKeepAwake(config.platform),
+    songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, minimaxFactory, stableVocals, keepAwake: createKeepAwake(config.platform),
     trackByTrack, extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
   });
   // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
@@ -158,7 +166,7 @@ async function main(): Promise<void> {
   const generation = new GenerationService({
     loras, songs, folders, storage, jobs: worker, removeStems: (id) => stemService.removeForSong(id), stemsAvailable, sources,
     yue2Available: () => yue2.available(), yue2CoverAvailable: () => yue2.coverAvailable(), levo2Available: () => levo2.available(),
-    stableAudioAvailable: () => stableAudio.available(),
+    stableAudioAvailable: () => stableAudio.available(), minimaxAvailable: () => minimax.available(),
   });
   const library = new LibraryService({
     songs, folders, storage, stemCounts: () => stems.counts(), pendingStemJobs: () => stems.pendingStemJobs(),
@@ -169,7 +177,7 @@ async function main(): Promise<void> {
     demucsAvailable: () => demucs.availability(), demucsSupported: () => demucs.supported(), demucsCoreml: () => demucs.coremlAvailability(),
     demucsCoremlSupported: () => demucs.coremlSupported(), demucsMp3: () => decoder.canDecode("song.mp3"), appleAudio: () => apple.available(), yue2, levo2,
     midiAvailable: () => midi.available(), stableAudioAvailable: () => stableAudio.available(),
-    speechAvailable: () => speech.available(),
+    minimaxAvailable: () => minimax.available(), speechAvailable: () => speech.available(),
   });
   const analysis = new AnalysisService(settings, engineFactory);
   const system = new SystemService({

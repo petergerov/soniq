@@ -129,6 +129,9 @@ export class SettingsDialog {
     // Stable Audio: ebenso nur in der lokalen Installation
     byId("stableField").hidden = s.packaged && !s.stable_available;
     byId("stableState").textContent = this.t(s.stable_available ? "stable_ok" : "stable_missing_install");
+    // MiniMax-Music3: ebenso
+    byId("minimaxField").hidden = s.packaged && !s.minimax_available;
+    byId("minimaxState").textContent = this.t(s.minimax_available ? "stable_ok" : "minimax_missing_install");
     this.onOpen();
     this.dialog.showModal();
   }

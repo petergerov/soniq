@@ -90,6 +90,24 @@ MUSCRIPTOR_FILES="muscriptor-medium-f32.gguf:1228:24302a7d9c6a78c1db2ca0d29c6e48
 # nur auf Wunsch (install.command --stable-audio) und nicht in Mac-App und Paketen. Modell unter stable-audio/.
 STABLE_AUDIO_HF="https://huggingface.co/audio-cpp/audio.cpp-gguf/resolve/3992b70f14da9eea86d85097c0105619177096c2/Stable-Audio-3-Medium-GGUF"
 STABLE_AUDIO_FILES="stable-audio-3-medium-q8_0.gguf:3583:d239eba564bd049b6fc0b103ee51cf179dc1a836ac7904c0d50088c6d45018a3"
+# Fünfte Engine MiniMax-Music3 (ganze Songs mit Gesang, sehr langsam), ebenfalls audio.cpp mit eigenem Build. MiniMax-Music3
+# Community License: frei bis 20 Mio. US-Dollar Jahresumsatz, bei kommerzieller Nutzung mit sichtbarem Namen; darum nur auf
+# Wunsch (install.command --minimax) und nicht in Mac-App und Paketen. Modell (Q4) mit Unterordnern unter minimax-music3/.
+MINIMAX_HF="https://huggingface.co/audio-cpp/MiniMax-Music3-GGUF/resolve/46fe77f8bb395ccdbe797d784225f7b84866e7ce"
+MINIMAX_FILES="LICENSE:1:b21d12df2adae59dad3fcf80c1d81492654c662342f497d9a9770198c9317e58
+config.json:1:1ffcff67d916d5519d1ef9a36853232ee6bcb7e14a936623c4e85559f5dce106
+config/condition_encoder.json:1:1cdea3f36506719128ae4a29cdfff74b1134e607eb4a504ce6d810568fac8263
+config/language_model.json:1:34ded58fcd5e8181557f1417e76af9f3e95109a5ce113a4771fd16f8625b53c0
+config/rvq_depth_decoder.json:1:b38c7f72d4b2fa8667442071f9e4a63ca5a7b5d0859e5e64ee7f79c4bc64520c
+config/transformer.json:1:f60856be934127a8b8223510aff2e38a9efd8bbdbc230c3d3339b96e2cb12f00
+config/vocoder.json:1:4161afd07ba7d5b949e29c8a7a005592259fba73e9110b6ece9dfd38d3489eac
+tokenizer/tokenizer.json:11:b1537fa9e59a537276ecbc2e12d0438edff635a1f4a4948e679774b5feb3e610
+tokenizer/tokenizer_config.json:1:1689852cc9c45010de040c8302a8acdc0d2c4c6c740dd7e9dd0a8c704e16eada
+condition_encoder.gguf:96:ae4be8b6154645b0717d1928f5c195359bdee8fd025099c49954ed302257cd20
+vocoder.gguf:207:5d40e6d52349d50d2aeaaaf6ba934afbf490e4cbc1ba5bb715c3133ea45cdca4
+rvq_depth_decoder_q8_0.gguf:681:d5b7495fb1a7845abfeab13df829510de442fd4ea0fd55467fe9895fe8ec5db6
+transformer_q4_0.gguf:1332:18d3b2461a2988f59e197ccf05dc3931663099290b42443baa2a30e4fd15e506
+language_model_q4_0.gguf:5729:6f621dd636320403c03e9f755b3e2047f5754d055e0fcc6c0c444ae52ffbfa90"
 SERVER_ENTRY="$ROOT/backend/src/main.ts"
 NODE_FLAGS="--disable-warning=ExperimentalWarning"
 
@@ -416,6 +434,7 @@ fetch_models() {
     IFS=: read -r f _ sha <<< "$e"
     if [ -f "$dir/$f" ]; then echo "  ✓ $f"; continue; fi
     echo "  ↓ $f"
+    mkdir -p "$(dirname "$dir/$f")"
     curl -L --fail -C - --progress-bar -o "$dir/$f.part" "$base/$f" || return 1
     if [ "$(sha256_of "$dir/$f.part")" != "$sha" ]; then
       rm -f "$dir/$f.part"
@@ -426,11 +445,13 @@ fetch_models() {
   done
 }
 
-# --- audio.cpp: MIDI-Export (MuScriptor) und Stable Audio 3 ------------------------------------------
+# --- audio.cpp: MIDI-Export (MuScriptor), Stable Audio 3 und MiniMax-Music3 ------------------------------------------
 MUSCRIPTOR_MODELS="$MODELS/muscriptor"
 AUDIOCPP_BUILD="$AUDIOCPP_DIR/build/muscriptor"
 STABLE_AUDIO_MODELS="$MODELS/stable-audio"
 STABLE_AUDIO_BUILD="$AUDIOCPP_DIR/build/stable-audio"
+MINIMAX_MODELS="$MODELS/minimax-music3"
+MINIMAX_BUILD="$AUDIOCPP_DIR/build/minimax-music3"
 
 # audiocpp_cli mit einem MODELL (Name wie in AUDIOCPP_MODELS) nach ORDNER/bin bauen (Metal auf dem Mac, Shader eingebettet; ohne OpenMP,
 # das Apple-clang nicht mitbringt), sofern dort nicht schon AUDIOCPP_REV liegt. ORDNER MODELL [cmake-Optionen] Ausgabe nach stdout.
@@ -454,10 +475,16 @@ audiocpp_build() {
 
 muscriptor_build() { audiocpp_build "$AUDIOCPP_BUILD" muscriptor "$@"; }
 stable_audio_build() { audiocpp_build "$STABLE_AUDIO_BUILD" stable_audio "$@"; }
+minimax_build() { audiocpp_build "$MINIMAX_BUILD" minimax_music3 "$@"; }
 
 # Stable-Audio-Modell nach $MODELS/stable-audio laden und prüfen. Rückgabe 1 bei Fehler.
 stable_audio_models() {
   fetch_models "$STABLE_AUDIO_MODELS" "$STABLE_AUDIO_HF" "$STABLE_AUDIO_FILES"
+}
+
+# MiniMax-Music3 nach $MODELS/minimax-music3 laden und prüfen. Rückgabe 1 bei Fehler.
+minimax_models() {
+  fetch_models "$MINIMAX_MODELS" "$MINIMAX_HF" "$MINIMAX_FILES"
 }
 
 # MuScriptor-Modell nach $MODELS/muscriptor laden und prüfen. Rückgabe 1 bei Fehler.

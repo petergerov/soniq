@@ -26,6 +26,8 @@ export interface ModelCatalog {
   muscriptor: { files: ModelFile[] };
   /** Vierte Engine Stable Audio 3 (Modellordner/stable-audio, nur über den Installer) */
   stableAudio: { files: ModelFile[] };
+  /** Fünfte Engine MiniMax-Music3 (Modellordner/minimax-music3, nur über den Installer) */
+  minimax: { files: ModelFile[] };
 }
 
 /** Wert einer Zuweisung NAME="…" (auch mehrzeilig). */
@@ -50,6 +52,7 @@ export function parseCatalog(commonSh: string): ModelCatalog {
     levo2: { baseUrl: shellValue(commonSh, "LEVO2_HF"), files: fileList(commonSh, "LEVO2_FILES") },
     muscriptor: { files: fileList(commonSh, "MUSCRIPTOR_FILES") },
     stableAudio: { files: fileList(commonSh, "STABLE_AUDIO_FILES") },
+    minimax: { files: fileList(commonSh, "MINIMAX_FILES") },
   };
 }
 

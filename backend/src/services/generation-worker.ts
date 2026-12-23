@@ -35,6 +35,8 @@ export interface GenerationWorkerDeps {
   levo2Factory: MusicEngineFactory;
   /** Vierte Engine Stable Audio 3 (params.engine "stable"): Instrumentals und die Band für Songs mit Gesang */
   stableAudioFactory: MusicEngineFactory;
+  /** Fünfte Engine MiniMax-Music3 (nur ganze Songs mit params.engine "minimax") */
+  minimaxFactory: MusicEngineFactory;
   /** Songs mit Stable Audio und Gesang von ACE-Step */
   stableVocals: StableVocals;
   keepAwake: KeepAwake;
@@ -136,7 +138,7 @@ export class GenerationWorker implements JobRunner {
         return;
       }
       if (params.engine && params.engine !== "ace") {
-        const factories = { yue2: this.deps.yue2Factory, levo2: this.deps.levo2Factory, stable: this.deps.stableAudioFactory };
+        const factories = { yue2: this.deps.yue2Factory, levo2: this.deps.levo2Factory, stable: this.deps.stableAudioFactory, minimax: this.deps.minimaxFactory };
         const other = factories[params.engine](settings);
         // Cover mit YuE2: Partitur der Vorlage statt einer eigenen
         const cover = params.engine === "yue2" && hasCover(params);

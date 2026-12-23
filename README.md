@@ -95,6 +95,11 @@ minute of music on an M2 Pro. With **Song**, ACE-Step sings your lyrics over tha
 4 minutes per minute of music with XL); band and vocals are separate tracks in the mixer. Tempo and key go into the prompt, prompts work in English only. Details:
 [docs/stable-audio.md](docs/stable-audio.md).
 
+**Fifth engine MiniMax-Music3 (optional, local Mac installation only):** `./install.command --minimax` builds audio.cpp
+with MiniMax Music 3 and downloads the model (8 GB, checked by SHA-256). It appears as **MiniMax-Music3** under
+**Engine** and makes whole songs with vocals, but very slowly: about 15 minutes per minute of music on an M2 Pro. If the
+lyrics field is empty, ACE-Step writes the lyrics. Details: [docs/minimax.md](docs/minimax.md).
+
 **Covers and lyrics:** a cover sings the text in the lyrics field; if the field is empty, the model invents a new text, and
 the form says so. In the local Mac installation (macOS 26 or later) SONIQ reads the lyrics from the original with the
 speech recognition of macOS, on the device, when you drop a file and choose **Cover it**, or with **Read lyrics from the
@@ -218,7 +223,7 @@ node --disable-warning=ExperimentalWarning backend/src/main.ts --port 8765
 | `runtime/` | Portable Node.js runtime (and on the Mac possibly cmake), from the installer, not in the repo |
 | `docs/guide/` | Guide with pictures (Markdown). `capture.py` takes the screenshots in `images/` from the running app (`uv run --with websockets python docs/guide/capture.py`) |
 | `engine/` | acestep.cpp model server, demucs.cpp, optionally yue2.cpp, and LeVo2.cpp and audio.cpp on the Mac (from the installer, not in the repo) |
-| `models/` | GGUF models, YuE2 under `models/yue2/`, LeVo 2 under `models/levo2/`, Stable Audio under `models/stable-audio/` (from the installer, not in the repo) |
+| `models/` | GGUF models, YuE2 under `models/yue2/`, LeVo 2 under `models/levo2/`, Stable Audio under `models/stable-audio/`, MiniMax-Music3 under `models/minimax-music3/` (from the installer, not in the repo) |
 | `data/` | Songs, database, logs, `engine.conf` (not in the repo) |
 
 ## Development
@@ -305,6 +310,10 @@ education and private use only, no commercial or production use. The GGUF models
 Stable Audio 3 (optional, local Mac installation only) falls under the Stability AI Community License: free, also for
 commercial use, up to 1 million US dollars annual revenue; you accept it yourself. The GGUF model comes from
 [audio-cpp/audio.cpp-gguf](https://huggingface.co/audio-cpp/audio.cpp-gguf). audio.cpp is Apache 2.0.
+
+MiniMax-Music3 (optional, local Mac installation only) falls under the MiniMax-Music3 Community License: free up to 20
+million US dollars annual revenue; commercial products must show the name “MiniMax-Music3”; you accept it yourself. The
+GGUF model comes from [audio-cpp/MiniMax-Music3-GGUF](https://huggingface.co/audio-cpp/MiniMax-Music3-GGUF).
 
 ## License
 

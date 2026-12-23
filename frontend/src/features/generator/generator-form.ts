@@ -56,8 +56,8 @@ const THEME_KEY = "diceTheme";
 const HISTORY_LIMIT = 30;
 /** Felder, die nur ACE-Step nutzt: YuE2 und LeVo 2 wählen Tempo, Tonart und Takt selbst, ohne Sampling wie ACE-Step. */
 const ACE_ONLY_FIELDS = ["bpmBox", "stepsBox", "varianceBox", "keyBox", "timesigBox", "samplingBox"] as const;
-/** Diese davon nutzt auch Stable Audio (sie gehen in den Prompt). */
-const STABLE_FIELDS: readonly string[] = ["bpmBox", "keyBox"];
+/** Diese davon nutzen auch Stable Audio und MiniMax-Music3 (sie gehen in den Prompt). */
+const PROMPT_FIELDS: readonly string[] = ["bpmBox", "keyBox"];
 /** So lange bleibt der Hinweis „Prompt oder Stil fehlt“ stehen, wenn niemand etwas einträgt. */
 const HINT_MS = 8000;
 
@@ -142,7 +142,7 @@ export class GeneratorForm {
       setPackagedApp(s.packaged);
       this.setStemsAvailable(s.stems_available);
       this.coverLyrics.setAvailable(s.speech_available ?? false);
-      this.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false, s.stable_available ?? false);
+      this.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false, s.stable_available ?? false, s.minimax_available ?? false);
     }, () => {});
     const slider = (name: string, onChange?: () => void) => new BubbleSlider(this.form.querySelector(`input[name="${name}"]`)!.closest<HTMLElement>(".slider")!, onChange);
     this.sliders = {
@@ -260,12 +260,13 @@ export class GeneratorForm {
     this.form.requestSubmit();
   }
 
-  /** YuE2, LeVo 2 bzw. Stable Audio sind (jetzt) eingerichtet oder nicht, YuE2 covert oder nicht: die Engine-Auswahl anpassen. */
-  setEnginesAvailable(yue2: boolean, levo2: boolean, yue2Cover: boolean, stable: boolean): void {
+  /** YuE2, LeVo 2, Stable Audio bzw. MiniMax-Music3 sind (jetzt) eingerichtet oder nicht, YuE2 covert oder nicht: die Engine-Auswahl anpassen. */
+  setEnginesAvailable(yue2: boolean, levo2: boolean, yue2Cover: boolean, stable: boolean, minimax: boolean): void {
     this.yue2Cover = yue2Cover;
     this.engine.setAvailable("yue2", yue2);
     this.engine.setAvailable("levo2", levo2);
     this.engine.setAvailable("stable", stable);
+    this.engine.setAvailable("minimax", minimax);
   }
 
   /** Spuren-Modell ist (jetzt) da bzw. fehlt: "Spur für Spur" und Gesang zu Stable Audio freigeben oder sperren. */
@@ -447,7 +448,7 @@ export class GeneratorForm {
     const cover = this.trackPicker?.current === "cover";
     byId("genModeBox").hidden = other && !this.covers(engine);
     document.querySelector<HTMLElement>('[data-genmode="tracks"]')!.hidden = other;
-    for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover) && !(engine === "stable" && STABLE_FIELDS.includes(id));
+    for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover) && !((engine === "stable" || engine === "minimax") && PROMPT_FIELDS.includes(id));
     byId("loraBox").hidden = other || this.trackPicker?.current === "tracks";   // Spuren rechnet ein anderes Modell
     this.lyrics?.setVocalsAvailable(engine !== "stable" || this.stemsAvailable);   // zu Stable Audio singt das Spuren-Modell von ACE-Step
     byId("coverEngineHint").hidden = engine !== "yue2" || !cover;

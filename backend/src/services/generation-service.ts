@@ -33,7 +33,7 @@ export interface GenerateCommand {
   lmTemperature: number | null;
   groupId: string | null;  // für "weitere Variante" einer bestehenden Gruppe
   folderId: string | null; // Ordner der Bibliothek, in dem die neuen Songs landen
-  engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs, "stable" nur für ganze Songs
+  engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs, "stable" und "minimax" nur für ganze Songs
   mode: GenerationMode;    // "tracks" = Spur für Spur (siehe services/track-by-track.ts)
   tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
   cover: CoverSettings | null;     // bei "cover"
@@ -86,6 +86,7 @@ export interface GenerationServiceDeps {
   levo2Available: () => boolean;
   /** Vierte Engine Stable Audio 3 eingerichtet (Programm und Modell)? */
   stableAudioAvailable: () => boolean;
+  minimaxAvailable: () => boolean;
   sources: SourceAudio;
   loras: Pick<LoraService, "check" | "installed">;
 }
@@ -166,23 +167,25 @@ export class GenerationService {
    * ACE-Step schreiben. Cover mit YuE2: Länge von der Vorlage, Tempo aus dem Formular oder von ihr (setzt der Worker
    * in die Partitur, die der Transkriptor schreibt). Stable Audio: Tempo und Tonart gehen in den Prompt; mit Gesang
    * singt ACE-Step über die Band (services/stable-vocals.ts), das braucht das Spuren-Modell.
+   * MiniMax-Music3: Tempo und Tonart ebenso im Prompt, singt selbst.
    */
   private async enqueueOther(engine: Exclude<MusicEngineId, "ace">, cmd: GenerateCommand, caption: string, lyrics: string): Promise<GenerateResponse> {
     const yueCover = engine === "yue2" && cmd.mode === "cover" && !!cmd.cover;
     if (cmd.mode !== "full" && !yueCover) throw new AppError("invalid", `${engine}_full_only`);
     const stable = engine === "stable";
+    const inPrompt = stable || engine === "minimax";   // Tempo und Tonart gehen in den Prompt
     // Nur Marken ohne Text gelten hier als Instrumental, leere Lyrics schreibt das Sprachmodell
-    if (stable && lyrics && isInstrumental(lyrics)) lyrics = INSTRUMENTAL;
+    if (inPrompt && lyrics && isInstrumental(lyrics)) lyrics = INSTRUMENTAL;
     const stableSung = stable && lyrics !== INSTRUMENTAL;
-    const available = { yue2: this.deps.yue2Available, levo2: this.deps.levo2Available, stable: this.deps.stableAudioAvailable };
+    const available = { yue2: this.deps.yue2Available, levo2: this.deps.levo2Available, stable: this.deps.stableAudioAvailable, minimax: this.deps.minimaxAvailable };
     if (!available[engine]()) throw new AppError("bad_request", `${engine}_missing`);
     if (stableSung && !this.deps.stemsAvailable()) throw new AppError("bad_request", "stems_model_missing");
     if (yueCover && !this.deps.yue2CoverAvailable()) throw new AppError("bad_request", "yue2_cover_missing");
     const cover = yueCover && cmd.cover ? await this.deps.sources.check(cmd.cover.source) : null;
     const base: Omit<SongParams, "seed"> = {
       prompt: cmd.prompt, style: cmd.style, caption, lyrics, duration: cover?.ref.duration || cmd.duration,
-      bpm: cover ? cmd.bpm || cover.meta.bpm || 0 : stable ? cmd.bpm : 0, keyscale: stable ? cmd.keyscale : "", timesignature: "",
-      vocal_language: stable && !stableSung ? "" : cmd.vocalLanguage,
+      bpm: cover ? cmd.bpm || cover.meta.bpm || 0 : inPrompt ? cmd.bpm : 0, keyscale: inPrompt ? cmd.keyscale : "", timesignature: "",
+      vocal_language: inPrompt && lyrics === INSTRUMENTAL ? "" : cmd.vocalLanguage,
       inference_steps: 0, engine,
       ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };
