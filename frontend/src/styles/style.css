@@ -678,6 +678,11 @@ dialog.repaint-dlg { width: min(640px, calc(100vw - 32px)); }
 .cover-box > .small { line-height: 1.45; }
 .cover-lyrics { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .cover-lyrics[hidden] { display: none; }
+/* Fünf Engines passen auf dem Handy nicht in eine Zeile */
+.engine .seg { flex-wrap: wrap; max-width: 100%; }
+.engine .seg .sek { white-space: nowrap; }
+/* Uhr an Engines, die sehr lange rechnen */
+.seg .slow { margin-left: 6px; vertical-align: -2px; color: #f0b45a; }
 /* Bulgarisch ohne eigene Lyrics: Das Sprachmodell schreibt dann nur Fantasiewörter */
 .own-lyrics-hint { display: none; }
 .lyrics-panel:has(option[value="bg"]:checked):has(textarea.auto) .own-lyrics-hint { display: block; }
