@@ -9,7 +9,7 @@ import { BubbleSlider } from "./bubble-slider.ts";
 
 const POLL_MS = 1000;
 /** Namen, die übersetzt werden; alle anderen kommen so vom Server */
-const TRANSLATED = new Set(["guitar", "drums", "piano"]);
+const TRANSLATED = new Set(["guitar", "acoustic", "drums", "piano"]);
 
 export class LoraPicker {
   private readonly api: ApiClient;
@@ -145,6 +145,6 @@ export class LoraPicker {
     if (data?.error?.id === l.id && !l.installed) return `${this.t("error")}: ${data.error.message}`;
     if (!l.model_installed) return this.t("lora_needs_xl");
     if (l.needs_restart) return this.t("lora_restart");
-    return l.model === "xl" ? this.t("lora_uses_xl") : "";
+    return l.model ? this.t(l.model === "xl" ? "lora_uses_xl" : "lora_uses_standard") : "";
   }
 }

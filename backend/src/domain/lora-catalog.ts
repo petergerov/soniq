@@ -1,4 +1,4 @@
-// LoRAs, die SONIQ zum Laden anbietet: nur für das XL-Klangmodell (SFT) trainierte mit klarer, freier Lizenz.
+// LoRAs, die SONIQ zum Laden anbietet: nur mit klarer, freier Lizenz und mit den SFT-Klangmodellen von SONIQ gehört.
 // Feste Revision und SHA-256 je Datei. Eigene Dateien liegen daneben im selben Ordner (siehe docs/lora.md).
 import type { DitModel } from "../../../shared/api.ts";
 
@@ -42,8 +42,16 @@ function louisAmas(id: string, name: string, repo: string, rev: string, sha256: 
   };
 }
 
+/** Fingerstyle, vom Autor selbst eingespielt; für das Standardmodell (Base) trainiert, empfohlen 0,2 bis 0,7 */
+const ACOUSTIC = `${HF}/DisturbingTheField/ACE-Step-v1.5-acoustic-guitar-and-a-merge-LoRA`;
+
 export const LORA_CATALOG: readonly CatalogLora[] = [
   instrument("guitar", "Guitar", "cde6dd7938a774031e9a46c3b272b43810e21747ee7ae9e6c12160c0918cad94"),
+  {
+    id: "acoustic", name: "Acoustic guitar", author: "DisturbingTheField", license: "MIT", page: ACOUSTIC,
+    url: `${ACOUSTIC}/resolve/041aa44bbd79a685fa40d652078ecd6c91da18e9/adapter_model.safetensors`,
+    sha256: "58adb4f3d4fd3f9bd270560bf8446314a424410aafb32870bed3099937bcc77f", mb: 176, model: "standard", alpha: 128, scale: 0.6,
+  },
   instrument("drums", "Drums", "3c53df762331f28c4f7d449711d0f3ad59c2724db2e8b9b02464660df381ea4e"),
   instrument("piano", "Piano", "068d515d29b695d419e4d336b543593d8f7c9d4a460d1f6be69af5cc85add3c4"),
   louisAmas("trance-90s", "90s Trance", "acestep-1.5-xl-sft-lora-90s-trance", "a8a7ae909cdbb28cd0cbbeb6476954b92d8e1ac2",

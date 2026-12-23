@@ -6,7 +6,8 @@ acestep.cpp nicht.
 
 ## Aufbau
 
-- **Katalog** (`backend/src/domain/lora-catalog.ts`): nur LoRAs für `acestep-v15-xl-sft` mit klarer, freier Lizenz, feste
+- **Katalog** (`backend/src/domain/lora-catalog.ts`): nur LoRAs mit klarer, freier Lizenz (fünf für
+  `acestep-v15-xl-sft`, Akustikgitarre für das Standardmodell), feste
   Revision und SHA-256. Geladen wird nach `models/adapters/<id>/`, dazu eine `adapter_config.json` mit `lora_alpha`:
   ohne sie nähme acestep.cpp alpha = rank, Trance und Ambient (alpha 256, rank 128) liefen dann mit halber Wirkung.
 - **Eigene Dateien** in `models/adapters`: eine `.safetensors`-Datei oder ein PEFT-Ordner mit `adapter_model.safetensors`
@@ -29,3 +30,14 @@ acestep.cpp nicht.
 
 Alle 352 Gewichtspaare wurden übernommen. Das Einrechnen dauerte im Test rund 12 s, danach bleibt das Modell mit der
 LoRA geladen; ein Wechsel rechnet neu ein. Ob es besser klingt, sagt die Messung nicht.
+
+## Geprüft und nicht aufgenommen (Dezember 2026)
+
+Je ein Song von 30 s mit und ohne LoRA, gleicher Songplan, nach Gehör entschieden. Aufgenommen wurde nur die Akustikgitarre (Stärke 0,6).
+
+- **RyanOnTheInside, 40 Stile für XL Turbo** (Rock, Jazz, Synthwave gehört): klanglich nicht überzeugend, keine Lizenz
+  angegeben. Bei Rock war der Text ab Stärke 0,7 nicht mehr zu erkennen, bei 0,3 etwa so gut wie ohne LoRA.
+- **Super Eurobeat** (tarn59): Text schon bei 0,3 deutlich schlechter; Tensornamen mit mehrfachem `base_model.model.`, die
+  acestep.cpp nicht zuordnet.
+- **Lo-Fi** (smoki9999): nicht überzeugend. **German Folk Metal** (smoki9999): ebenso, und laut Autor mit Stücken bekannter
+  Bands trainiert.

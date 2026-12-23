@@ -105,8 +105,9 @@ the form says so. In the local Mac installation (macOS 26 or later) SONIQ reads 
 speech recognition of macOS, on the device, when you drop a file and choose **Cover it**, or with **Read lyrics from the
 original**. Check the result, some words may be wrong. Only languages whose speech model macOS has installed work.
 
-**LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Five can be downloaded
-there (guitar, drums, piano, 90s trance, ambient; Apache 2.0 or MIT, about 330 MB each, they need the XL sound model),
+**LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Six can be downloaded
+there: guitar, drums, piano, 90s trance and ambient (Apache 2.0 or MIT, about 330 MB each, they need the XL sound model)
+and acoustic guitar (MIT, 176 MB, uses the standard sound model);
 your own `.safetensors` files go into `models/adapters`. Details: [docs/lora.md](docs/lora.md).
 
 **MIDI export (local Mac installation only):** `install.command` also builds the command line program of
