@@ -1,5 +1,5 @@
 // Typisierter Zugriff auf die HTTP-API des Backends. Einzige Stelle, die fetch() für /api benutzt.
-import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, MidiSource, NewVersionRequest, Preset, PresetValues, QueueInfo, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
+import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, MidiSource, NewVersionRequest, Preset, PresetValues, QueueInfo, RecognizedLyrics, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
 
 export class ApiError extends Error {
   override name = "ApiError";
@@ -123,6 +123,11 @@ export class ApiClient {
     const body = new FormData();
     body.append("audio", file);
     return this.send("POST", "/api/uploads", body);
+  }
+
+  /** Text eines Originals erkennen (nur mit speech_available) */
+  recognizeLyrics(source: AudioRef): Promise<RecognizedLyrics> {
+    return this.send("POST", "/api/lyrics/recognize", { source });
   }
 
   analyze(file: File): Promise<AnalyzeResult> {

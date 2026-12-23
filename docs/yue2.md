@@ -85,6 +85,9 @@ Speicher: yue-server belegte 4,2 GB RSS, ACE-Step 2 GB. Beide liefen nebeneinand
     das Verhältnis. Nähe 1 schickt nur die Melodie (`cot melody`), ab 2 die Partitur mit Akkorden (`cot full`).
     Test: Cover einer 30-s-Ballade (Bb-Dur, 70 BPM) als Folk-Song in 86 s (Partitur 11 s), Tonart und Tempo wie das
     Original. Synchron zum Original ist es nicht (siehe die Pipeline in docs/levo2.md), das braucht ein Cover nicht.
+    **Instrumental-Cover** (`domain/abc-instrumental.ts`): Die Gesangsmelodie wandert in die Instrumentenstimme, und
+    Strophe und Refrain heißen `% interlude`, sonst singt YuE2 Fantasiesilben. Ohne Lyrics im Feld erfindet das
+    Sprachmodell von ACE-Step einen Text; auf dem Mac liest SONIQ ihn aus dem Original (`macos/speech-to-lyrics.swift`).
   - Die Wartezeit-Schätzung lernt pro Engine eine eigene Rate.
 - **Server**
   - Installationen aus dem Repo: `start` startet yue-server, wenn `engine/yue2.cpp/build/yue-server` und

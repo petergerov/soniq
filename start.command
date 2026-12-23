@@ -113,6 +113,7 @@ if [ -n "$PID" ]; then
     echo "Web app is already running on port $PORT."
   fi
 fi
+speech_build > "$DATA/speech-build.log" 2>&1 || true   # Lyrics beim Cover erkennen: nur beim ersten Mal ein paar Sekunden
 if [ -z "$PID" ]; then
   echo "Starting web app..."
   nohup "$NODE" $NODE_FLAGS "$SERVER_ENTRY" --port "$PORT" > "$DATA/server.log" 2>&1 &

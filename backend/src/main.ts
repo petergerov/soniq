@@ -22,6 +22,7 @@ import { Yue2Install } from "./infrastructure/yue2-install.ts";
 import { Levo2Engine } from "./infrastructure/levo2-engine.ts";
 import { Levo2Install } from "./infrastructure/levo2-install.ts";
 import { StableAudioEngine } from "./infrastructure/stable-audio-engine.ts";
+import { SpeechRecognizer } from "./infrastructure/speech-recognizer.ts";
 import { StableAudioInstall } from "./infrastructure/stable-audio-install.ts";
 import { Muscriptor } from "./infrastructure/muscriptor.ts";
 import { AppleAudio } from "./infrastructure/apple-audio.ts";
@@ -137,7 +138,8 @@ async function main(): Promise<void> {
   const revoice = new Revoice({ stems, songs, extract, versions, stemsAvailable, demucsAvailable: (m) => demucs.available(m) });
   const replaceAccompany = new ReplaceAccompany({ stems, storage, removeStems: (id) => stemService.removeForSong(id), demucs, decoder });
   const stableVocals = new StableVocals({ stems, storage, removeStems: (id) => stemService.removeForSong(id) });
-  const sources = new SourceAudio({ songs, storage });
+  const speech = new SpeechRecognizer(config.speechBin, join(config.dataDir, "tmp"));
+  const sources = new SourceAudio({ songs, storage, speech });
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({
     songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, stableVocals, keepAwake: createKeepAwake(config.platform),
@@ -167,6 +169,7 @@ async function main(): Promise<void> {
     demucsAvailable: () => demucs.availability(), demucsSupported: () => demucs.supported(), demucsCoreml: () => demucs.coremlAvailability(),
     demucsCoremlSupported: () => demucs.coremlSupported(), demucsMp3: () => decoder.canDecode("song.mp3"), appleAudio: () => apple.available(), yue2, levo2,
     midiAvailable: () => midi.available(), stableAudioAvailable: () => stableAudio.available(),
+    speechAvailable: () => speech.available(),
   });
   const analysis = new AnalysisService(settings, engineFactory);
   const system = new SystemService({

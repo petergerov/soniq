@@ -223,6 +223,13 @@ export interface GenerateRequest extends Sampling, LoraChoice {
   folder_id?: string | null;
 }
 
+/** Antwort von POST /api/lyrics/recognize; leer, wenn niemand (verständlich) singt */
+export interface RecognizedLyrics {
+  lyrics: string;
+  /** Sprachcode wie "en" */
+  language: string;
+}
+
 export interface GenerateResponse {
   group_id: string;
   ids: string[];
@@ -486,6 +493,8 @@ export interface SettingsView extends Settings {
   stable_available?: boolean;
   /** MIDI-Export eingerichtet (MuScriptor über den Installer): ⋮ › Download › MIDI aus dem Mix, bei Songs mit Spuren auch daraus */
   midi_available?: boolean;
+  /** Lyrics eines Originals lassen sich erkennen (Spracherkennung von macOS, nur lokale Installation) */
+  speech_available?: boolean;
 }
 
 export interface AnalyzeResult {

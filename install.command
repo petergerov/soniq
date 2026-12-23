@@ -233,6 +233,8 @@ demucs_build > "$DATA/demucs-build.log" 2>&1 || abbruch "Building demucs.cpp fai
 # Dazu Demucs als Core ML (GPU), neben den Programmen von demucs.cpp; ohne Xcode-Kommandozeilenwerkzeuge bleibt demucs.cpp
 demucs_coreml_build "$DEMUCS_DIR/build" >> "$DATA/demucs-build.log" 2>&1 \
   || echo "  Demucs on the GPU (Core ML) could not be built, details in data/demucs-build.log; demucs.cpp is used instead."
+# Lyrics beim Cover aus dem Original lesen (Spracherkennung von macOS, ab macOS 26); ohne sie fehlt nur der Knopf
+speech_build > "$DATA/speech-build.log" 2>&1 || true
 echo "  done"
 
 # --- 4c. Zweite Engine YuE2: yue2.cpp (optional) ----------------------------------

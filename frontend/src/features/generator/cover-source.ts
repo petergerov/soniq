@@ -11,6 +11,8 @@ import { BubbleSlider } from "./bubble-slider.ts";
 export interface CoverSourceDeps {
   api: ApiClient;
   t: Translate;
+  /** Original gewählt, entfernt oder ausgeblendet */
+  onChange: () => void;
 }
 
 export class CoverSource {
@@ -33,8 +35,9 @@ export class CoverSource {
     this.render();
   }
 
+  /** Original, wenn gerade ein Cover gewählt ist */
   get source(): AudioRef | null {
-    return this.ref;
+    return this.mode === "cover" ? this.ref : null;
   }
 
   set(ref: AudioRef | null, closeness?: number): void {
@@ -96,5 +99,6 @@ export class CoverSource {
       : "";
     this.hint.textContent = this.busy || this.error || (ref ? t("cover_hint_set") : t("cover_hint"));
     this.hint.classList.toggle("err-t", !!this.error && !this.busy);
+    this.deps.onChange();
   }
 }

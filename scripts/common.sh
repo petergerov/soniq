@@ -223,6 +223,16 @@ demucs_coreml_build() {
   mkdir -p "$(dirname "$out")" && swiftc -O "$@" -o "$out" "$src"
 }
 
+# Spracherkennung für Lyrics beim Cover (macos/speech-to-lyrics.swift) nach engine/speech/ bauen, sofern die Quelle neuer
+# ist. Braucht macOS 26; ohne sie fehlt nur der Knopf im Formular.
+speech_build() {
+  local out="$ROOT/engine/speech/soniq-speech" src="$ROOT/macos/speech-to-lyrics.swift"
+  [ "$(sw_vers -productVersion 2>/dev/null | cut -d. -f1)" -ge 26 ] 2>/dev/null || return 1
+  [ -x "$out" ] && [ "$out" -nt "$src" ] && return 0
+  command -v swiftc >/dev/null 2>&1 || return 1
+  mkdir -p "$(dirname "$out")" && swiftc -parse-as-library -O -o "$out" "$src"
+}
+
 # Core-ML-Modelle laden, per SHA-256 prüfen und nach $MODELS/demucs entpacken (vorhandene bleiben). Rückgabe 1 bei Fehler.
 demucs_coreml_models() {
   local dir="$MODELS/demucs" e f sha

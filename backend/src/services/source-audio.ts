@@ -2,10 +2,12 @@
 // Hochgeladene Dateien liegen einmal im Song-Ordner (Name aus dem Inhalt), so teilen sich alle Versionen eines
 // Auftrags eine Kopie. Gelöscht wird sie mit dem letzten Song, der sie nutzt.
 import { createHash } from "node:crypto";
-import type { AudioRef, SongParams, SongResultMeta } from "../../../shared/api.ts";
+import type { AudioRef, RecognizedLyrics, SongParams, SongResultMeta } from "../../../shared/api.ts";
 import { AppError } from "../domain/errors.ts";
+import { lyricsFromSpeech } from "../domain/lyrics-from-speech.ts";
 import { EngineError, type AudioFile } from "../domain/music-engine.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
+import type { SpeechRecognizer } from "../infrastructure/speech-recognizer.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
 import { wavSeconds } from "../infrastructure/wav.ts";
 import { MAX_UPLOAD_BYTES } from "./analysis-service.ts";
@@ -21,6 +23,7 @@ const READABLE = /\.(wav|mp3)$/i;
 export interface SourceAudioDeps {
   songs: SongRepository;
   storage: SongStorage;
+  speech: Pick<SpeechRecognizer, "available" | "recognize">;
 }
 
 
@@ -67,6 +70,15 @@ export class SourceAudio {
     const file = ref.song_id ? this.deps.songs.find(ref.song_id)?.file : ref.upload;
     if (!file || !(await this.deps.storage.exists(file))) throw new EngineError("Vorlage gelöscht");
     return { data: await this.deps.storage.read(file), name: file };
+  }
+
+  /** Gesungenen Text der Vorlage erkennen; leer, wenn niemand (verständlich) singt. */
+  async recognizeLyrics(ref: AudioRef): Promise<RecognizedLyrics> {
+    if (!this.deps.speech.available()) throw new AppError("bad_request", "speech_missing");
+    const audio = await this.read((await this.check(ref)).ref);
+    const result = await this.deps.speech.recognize(audio).catch((e: Error) => { throw AppError.raw("upstream", e.message); });
+    const lyrics = lyricsFromSpeech(result);
+    return { lyrics, language: lyrics ? result.language : "" };
   }
 
   /** Nach dem Löschen eines Songs: sein hochgeladenes Original entfernen, wenn kein anderer Song es nutzt. */

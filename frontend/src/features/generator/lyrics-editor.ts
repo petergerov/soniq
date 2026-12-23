@@ -24,6 +24,9 @@ export class LyricsEditor {
   /** Die Engine kann keinen Gesang: wie Instrumental, die eigene Wahl und die Lyrics bleiben für die anderen Engines */
   private vocalsUnavailable = false;
 
+  /** Text oder Schalter haben sich geändert */
+  onChange: (() => void) | undefined;
+
   constructor(el: LyricsElements, t: Translate) {
     this.el = el;
     this.t = t;
@@ -98,6 +101,7 @@ export class LyricsEditor {
     lyrics.classList.toggle("auto", auto);
     lyrics.placeholder = auto ? this.t("auto_ph") : PLACEHOLDER;
     this.hint.textContent = on ? INSTRUMENTAL : auto ? this.t("auto_lbl") : this.t("own_lyrics");
+    this.onChange?.();
   }
 
   private insertSection(section: string): void {

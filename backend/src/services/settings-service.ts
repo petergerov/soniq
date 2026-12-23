@@ -35,6 +35,8 @@ export interface SettingsServiceDeps {
   levo2: Levo2Install;
   /** MIDI-Export mit MuScriptor (nur über den Installer) */
   midiAvailable: () => boolean;
+  /** Lyrics eines Originals erkennen (Spracherkennung von macOS) */
+  speechAvailable: () => boolean;
   /** Vierte Engine Stable Audio 3 (nur über den Installer) */
   stableAudioAvailable: () => boolean;
 }
@@ -70,6 +72,7 @@ export class SettingsService {
       levo2_available: this.deps.levo2.available(),
       stable_available: this.deps.stableAudioAvailable(),
       midi_available: this.deps.midiAvailable(),
+      speech_available: this.deps.speechAvailable(),
     };
   }
 

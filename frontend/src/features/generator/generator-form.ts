@@ -6,6 +6,7 @@ import { byId, restartAnimation, scrollToTop } from "../../core/dom.ts";
 import { setPackagedApp } from "../../core/stems-hint.ts";
 import { storage } from "../../core/storage.ts";
 import type { Translate } from "../../i18n/i18n.ts";
+import { CoverLyrics } from "./cover-lyrics.ts";
 import { CoverSource } from "./cover-source.ts";
 import type { ExampleSong } from "./example-songs.ts";
 import { BubbleSlider } from "./bubble-slider.ts";
@@ -90,6 +91,7 @@ export class GeneratorForm {
   private readonly voice: VoicePicker;
   private readonly trackPicker: TrackPicker;
   private readonly coverSource: CoverSource;
+  private readonly coverLyrics: CoverLyrics;
   private readonly sampling: SamplingControls;
   private readonly lora: LoraPicker;
   private readonly lyrics: LyricsEditor;
@@ -126,7 +128,11 @@ export class GeneratorForm {
     this.styleAxes = new StyleAxisSliders(this.f.style, this.form.querySelector(".axes")!, () => this.remember());
     this.voice = new VoicePicker(this.f.style, byId("voiceBox"), () => this.remember());
     this.lyrics = new LyricsEditor({ instrumental: this.f.instrumental, lyrics: this.f.lyrics }, deps.t);
-    this.coverSource = new CoverSource({ api: deps.api, t: deps.t });
+    this.coverSource = new CoverSource({ api: deps.api, t: deps.t, onChange: () => this.coverLyrics?.refresh() });
+    this.coverLyrics = new CoverLyrics({
+      api: deps.api, t: deps.t, lyrics: this.lyrics, source: () => this.coverSource.source, onLanguage: (lang) => this.setLanguage(lang),
+    });
+    this.lyrics.onChange = () => this.coverLyrics.refresh();
     this.sampling = new SamplingControls(deps.t);
     this.lora = new LoraPicker({ api: deps.api, t: deps.t });
     // Nach dem Lyrics-Editor: die Spurauswahl fragt ihn, ob "Instrumental" gewählt ist
@@ -135,6 +141,7 @@ export class GeneratorForm {
     void deps.api.settings().then((s) => {
       setPackagedApp(s.packaged);
       this.setStemsAvailable(s.stems_available);
+      this.coverLyrics.setAvailable(s.speech_available ?? false);
       this.setEnginesAvailable(s.yue2_available, s.levo2_available, s.yue2_cover ?? false, s.stable_available ?? false);
     }, () => {});
     const slider = (name: string, onChange?: () => void) => new BubbleSlider(this.form.querySelector(`input[name="${name}"]`)!.closest<HTMLElement>(".slider")!, onChange);
@@ -274,6 +281,7 @@ export class GeneratorForm {
     this.presets.refreshTexts();
     this.trackPicker.refreshTexts();
     this.coverSource.refreshTexts();
+    this.coverLyrics.refresh();
     this.sampling.refreshTexts();
     this.lora.refreshTexts();
     this.lyrics.sync();
@@ -339,14 +347,18 @@ export class GeneratorForm {
     this.trackPicker.setMode("cover");
     const source = await this.coverSource.upload(file);
     if (!source) return false;
+    const instrumental = this.lyrics.instrumental;
     this.f.title.value = this.deps.t("cover_title", source.name);
     if (r) {
-      if (hasVocals(r.lyrics || "")) this.lyrics.setOwn(r.lyrics);
-      else this.lyrics.setInstrumental();
       this.sliders.bpm.value = r.bpm || this.sliders.bpm.min;
       setSelect(this.f.keyscale, r.keyscale, true);
       setSelect(this.f.timesignature, String(r.timesignature || ""));
     }
+    // Text: zuerst die Spracherkennung, sie hört genauer als die Analyse des Musikmodells; ohne sie die Analyse
+    this.lyrics.setAutomatic();
+    if (await this.coverLyrics.detect()) return true;
+    if (r && hasVocals(r.lyrics || "")) this.lyrics.setOwn(r.lyrics);
+    else if (r || instrumental) this.lyrics.setInstrumental();
     return true;
   }
 
@@ -393,6 +405,11 @@ export class GeneratorForm {
     }
     setSelect(this.f.keyscale, r.keyscale, true);
     setSelect(this.f.timesignature, String(r.timesignature || ""));
+  }
+
+  /** Sprache der Lyrics, wenn das Formular sie kennt */
+  private setLanguage(language: string): void {
+    if ([...this.f.vocal_language.options].some((o) => o.value === language)) this.f.vocal_language.value = language;
   }
 
   /** Kann die Engine covern? ACE-Step immer, YuE2 mit den Modellen für die Partitur, LeVo 2 nicht. */

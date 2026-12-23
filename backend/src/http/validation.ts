@@ -126,7 +126,7 @@ function generationMode(input: Input): { mode: GenerationMode; tracks: StemTrack
 }
 
 /** Song der Bibliothek (song_id) oder hochgeladene Datei (upload aus POST /api/uploads) */
-function audioRef(value: unknown, field: string): AudioRef {
+export function audioRef(value: unknown, field: string): AudioRef {
   if (!value || typeof value !== "object") invalid(field, "object expected");
   const v = value as Input;
   const songId = optionalId(v, "song_id"), upload = optionalId(v, "upload");

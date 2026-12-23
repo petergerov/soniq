@@ -11,7 +11,7 @@ import { HttpError, queryBool, readFormData, readJson } from "../request.ts";
 import { exportedFile, exportFormat } from "../audio-export.ts";
 import { DownloadResponse, FileResponse } from "../responses.ts";
 import type { Router } from "../router.ts";
-import { parseGenerateCommand, parseRepaintCommand, parseSongPatch } from "../validation.ts";
+import { audioRef, parseGenerateCommand, parseRepaintCommand, parseSongPatch } from "../validation.ts";
 
 /** Apple-Formate beim Herunterladen, Lesen von Formaten, die der Browser nicht dekodiert */
 export interface SongAudioServices {
@@ -29,6 +29,8 @@ export function registerSongRoutes(router: Router, generation: GenerationService
       if (!(audio instanceof File)) throw new HttpError(422, "audio: file expected");
       return sources.upload(audio);
     })
+    // Text eines Originals (Cover) mit der Spracherkennung von macOS lesen
+    .post("/api/lyrics/recognize", async ({ req }) => sources.recognizeLyrics(audioRef((await readJson(req)).source, "source")))
     // Hochgeladene Datei, die der Browser nicht dekodiert (z. B. ALAC oder AIFF in Chrome), als WAV zurück (Float 32)
     .post("/api/audio/decode", async ({ req }) => {
       const form = await readFormData(req, MAX_UPLOAD_BYTES + 64 * 1024, () => new AppError("too_large", "too_big"));

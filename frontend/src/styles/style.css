@@ -676,6 +676,8 @@ dialog.repaint-dlg { width: min(640px, calc(100vw - 32px)); }
 .src-x:hover { color: var(--text); background: var(--surface-2); }
 .src-x:focus-visible { outline: none; box-shadow: var(--focus); }
 .cover-box > .small { line-height: 1.45; }
+.cover-lyrics { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.cover-lyrics[hidden] { display: none; }
 .cover-close { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .slider-ends { display: flex; justify-content: space-between; color: var(--faint); margin-top: -2px; }
 

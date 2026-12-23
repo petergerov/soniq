@@ -95,6 +95,11 @@ minute of music on an M2 Pro. With **Song**, ACE-Step sings your lyrics over tha
 4 minutes per minute of music with XL); band and vocals are separate tracks in the mixer. Tempo and key go into the prompt, prompts work in English only. Details:
 [docs/stable-audio.md](docs/stable-audio.md).
 
+**Covers and lyrics:** a cover sings the text in the lyrics field; if the field is empty, the model invents a new text, and
+the form says so. In the local Mac installation (macOS 26 or later) SONIQ reads the lyrics from the original with the
+speech recognition of macOS, on the device, when you drop a file and choose **Cover it**, or with **Read lyrics from the
+original**. Check the result, some words may be wrong. Only languages whose speech model macOS has installed work.
+
 **LoRAs:** the picker "LoRA" in Create steers the sound model towards an instrument or a style. Five can be downloaded
 there (guitar, drums, piano, 90s trance, ambient; Apache 2.0 or MIT, about 330 MB each, they need the XL sound model),
 your own `.safetensors` files go into `models/adapters`. Details: [docs/lora.md](docs/lora.md).
