@@ -11,7 +11,7 @@ import { INSTRUMENTAL } from "./song.ts";
 const LANGUAGES: Record<string, string> = {
   en: "English", de: "German", fr: "French", es: "Spanish", it: "Italian", pt: "Portuguese", nl: "Dutch", pl: "Polish",
   ru: "Russian", tr: "Turkish", ja: "Japanese", ko: "Korean", zh: "Chinese", sv: "Swedish", da: "Danish", no: "Norwegian",
-  fi: "Finnish", cs: "Czech", el: "Greek", hu: "Hungarian", ro: "Romanian", uk: "Ukrainian", ar: "Arabic", hi: "Hindi",
+  fi: "Finnish", cs: "Czech", el: "Greek", hu: "Hungarian", ro: "Romanian", uk: "Ukrainian", bg: "Bulgarian", ar: "Arabic", hi: "Hindi",
 };
 
 /** Ohne Vorgabe der Länge: so lange darf der Song höchstens werden (Vorgabe von yue2.cpp), meist endet er früher */

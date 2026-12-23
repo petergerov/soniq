@@ -1,6 +1,6 @@
 {
   "name": "@music-generator/frontend",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "description": "Oberfläche (TypeScript + Vite). dist/ ist nicht im Repo, jeder Rechner baut es (scripts/build-frontend.mjs).",
