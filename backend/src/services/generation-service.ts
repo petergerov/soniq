@@ -1,10 +1,10 @@
 // Neue Songs in Auftrag geben, wiederholen, abbrechen oder löschen.
-import { MIN_REPAINT_SECONDS, type CoverSettings, type LoraChoice, type MusicEngineId, type Sampling, type GenerateResponse, type GenerationMode, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
+import { MIN_REPAINT_SECONDS, type CoverSettings, type LoraChoice, type MusicEngineId, type Sampling, type GenerateResponse, type SongParams, type SongResultMeta, type StemIntent, type StemTrack } from "../../../shared/api.ts";
 import { AppError } from "../domain/errors.ts";
 import { newId, randomSeed } from "../domain/ids.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
 import { isInstrumental } from "../domain/yue2-request.ts";
-import { sourceFileName, VOCAL_TRACKS } from "../domain/stem.ts";
+import { sourceFileName } from "../domain/stem.ts";
 import type { FolderRepository } from "../infrastructure/folder-repository.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
@@ -34,11 +34,10 @@ export interface GenerateCommand {
   groupId: string | null;  // für "weitere Variante" einer bestehenden Gruppe
   folderId: string | null; // Ordner der Bibliothek, in dem die neuen Songs landen
   engine: MusicEngineId;   // "yue2" für ganze Songs und Cover, "levo2" nur für ganze Songs, "stable" und "minimax" nur für ganze Songs
-  mode: GenerationMode;    // "tracks" = Spur für Spur (siehe services/track-by-track.ts)
-  tracks: StemTrack[];     // bei "tracks", schon in Reihenfolge
+  mode: "full" | "cover";
   cover: CoverSettings | null;     // bei "cover"
   sampling: Sampling;              // nur von der Vorgabe abweichende Werte
-  lora: LoraChoice;                // leer = ohne; Spur für Spur und andere Engines nutzen keine
+  lora: LoraChoice;                // leer = ohne; andere Engines nutzen keine
 }
 
 /** Geprüfte Anfrage für Ersetzen / Begleiten (Upload + JSON). */
@@ -76,7 +75,7 @@ export interface GenerationServiceDeps {
   jobs: JobRunner;
   /** Einzelspuren des Songs samt Dateien löschen */
   removeStems: (songId: string) => Promise<void>;
-  /** Spuren-Modell (Base) vorhanden? Nötig für "Spur für Spur" */
+  /** Spuren-Modell (Base) vorhanden? Nötig für Ersetzen und Gesang zu Stable Audio */
   stemsAvailable: () => boolean;
   /** Modelle der zweiten Engine YuE2 vorhanden? */
   yue2Available: () => boolean;
@@ -108,15 +107,7 @@ export class GenerationService {
     if (!caption) throw new AppError("invalid", "no_prompt");
     const lyrics = cmd.instrumental ? INSTRUMENTAL : cmd.lyrics.trim();
     if (cmd.engine !== "ace") return this.enqueueOther(cmd.engine, cmd, caption, lyrics);
-    // Spur für Spur: Gesangsspuren nur bei Songs mit Gesang; braucht das Spuren-Modell
-    const tracks = cmd.mode === "tracks" ? cmd.tracks.filter((t) => !cmd.instrumental || !VOCAL_TRACKS.includes(t)) : [];
-    if (cmd.mode === "tracks") {
-      if (!tracks.length) throw new AppError("invalid", "no_tracks");
-      if (!this.deps.stemsAvailable()) throw new AppError("bad_request", "stems_model_missing");
-    }
-    // Spuren rechnet das Base-Modell, dafür sind diese LoRAs nicht gemacht
-    const lora = tracks.length ? {} : cmd.lora;
-    if (lora.adapter) await this.deps.loras.check(lora.adapter);
+    if (cmd.lora.adapter) await this.deps.loras.check(cmd.lora.adapter);
     // Cover: Länge von der Vorlage, Tempo/Tonart/Takt auf Auto von ihr (bei einem Song der Bibliothek)
     const cover = cmd.mode === "cover" && cmd.cover ? await this.deps.sources.check(cmd.cover.source) : null;
     const m = cover?.meta ?? {};
@@ -134,8 +125,7 @@ export class GenerationService {
       lm_temperature: cmd.lmTemperature,
       use_cot_caption: !cmd.keepCaption,
       ...cmd.sampling,
-      ...lora,
-      ...(tracks.length ? { mode: "tracks" as const, tracks } : {}),
+      ...cmd.lora,
       ...(cover && cmd.cover ? { mode: "cover" as const, cover: { source: cover.ref, closeness: cmd.cover.closeness } } : {}),
     };
     return this.insertVariants(cmd, base, caption, lyrics, cmd.title.trim() || cover?.ref.name || null);
@@ -239,7 +229,7 @@ export class GenerationService {
     // Lyrics des ganzen Songs, damit der Gesang im Abschnitt an der richtigen Stelle des Texts weitermacht
     const lyrics = cmd.lyrics?.trim() || meta.lyrics || song.lyrics || INSTRUMENTAL;
     // Mit der LoRA des Songs, damit der Abschnitt zum Rest passt; gibt es sie nicht mehr, ohne
-    const adapter = p.mode !== "tracks" && p.adapter && this.deps.loras.installed(p.adapter) ? p.adapter : "";
+    const adapter = p.adapter && this.deps.loras.installed(p.adapter) ? p.adapter : "";
     if (adapter) await this.deps.loras.check(adapter);
     const base: Omit<SongParams, "seed"> = {
       ...(p.prompt !== undefined ? { prompt: p.prompt } : {}),

@@ -16,7 +16,7 @@ import type { SongRepository } from "../infrastructure/song-repository.ts";
 import type { StemRepository } from "../infrastructure/stem-repository.ts";
 import type { ExtractTracks } from "./extract.ts";
 import type { StemVersions } from "./stem-versions.ts";
-import { sungLineCount } from "./track-by-track.ts";
+import { sungLineCount } from "./song-plan.ts";
 
 export interface RevoiceDeps {
   stems: StemRepository;

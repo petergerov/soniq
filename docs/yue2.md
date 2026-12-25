@@ -99,7 +99,7 @@ Speicher: yue-server belegte 4,2 GB RSS, ACE-Step 2 GB. Beide liefen nebeneinand
   auf dem Mac stecken die Metal-Shader in der Binary.
 - **Oberfläche**
   - Der Engine-Schalter erscheint, sobald die Modelle da sind.
-  - Bei YuE2 blendet das Formular BPM, Tonart, Takt, Iterationen, Varianz, Sampling und „Spur für Spur“ aus; bei einem
+  - Bei YuE2 blendet das Formular BPM, Tonart, Takt, Iterationen, Varianz und Sampling aus; bei einem
     Cover bleibt das Tempo (es geht in die Partitur).
   - In der Bibliothek zeigt die Infozeile „YuE2“. Die Partitur gibt es im ⋮-Menü als `.abc`.
 

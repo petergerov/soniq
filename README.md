@@ -37,7 +37,7 @@ Options: `--yes` (no questions), `--lm 0.6B|1.7B|4B`, `--xl`, `--stems`, `--xl-s
 **XL sound model (optional):** The installer asks whether to also download the larger sound model ACE-Step 1.5 XL (4 instead of 2 billion parameters, 5.3 GB). According to the developers it sounds better; it takes about twice as long and needs more memory (16 GB RAM or 12 GB graphics memory and up). The smaller model stays the default; you can switch to XL afterwards under Gear › Sound model. Measured on an M4 with 16 GB: a 30-second song took 49 s with Standard and 99 s with XL. Not tested much yet, feedback welcome.
 
 **Track model (optional):** The installer also asks whether to download the track model (`acestep-v15-base`, 2.5 GB).
-It is needed for track by track, Stem Separation and Replace / accompany ([docs/stems.md](docs/stems.md)); without it
+It is needed for Stem Separation with ACE-Step, new tracks in the mixer and Replace / accompany ([docs/stems.md](docs/stems.md)); without it
 these stay greyed out. Add it later with `./install.command --stems` (Windows `.\install.ps1 -Stems`, Linux
 `./arch_linux.sh --stems`); the Mac app downloads it under Gear › Track model. There is also an XL track model
 (`acestep-v15-xl-base`, 5.3 GB, about twice as long per track): `--xl-stems` (Windows `-XlStems`) or in the Mac app
@@ -62,7 +62,7 @@ SHA-256). YuE2 first writes a score (ABC notation)
 and then sings it; vocals often sound more natural than with ACE-Step. The form then shows an **Engine** switch
 (ACE-Step | YuE2). With YuE2:
 
-- whole songs and covers: no track by track, no repaint, no Replace page;
+- whole songs and covers: no repaint, no Replace page;
 - **Cover:** yue-server first writes the original's score (SheetSage2: melody and chords), SONIQ puts the original's
   tempo into it, and YuE2 plays it with a new voice and new instruments. Closeness 1 keeps only the melody (YuE2
   reharmonizes), from 2 on also the chords. Unlike ACE-Step, YuE2 never hears the original itself;

@@ -90,7 +90,7 @@ export interface SongParams extends Sampling, LoraChoice {
   inference_steps: number;
   lm_temperature?: number | null;
   use_cot_caption?: boolean;
-  /** "tracks" = Spur für Spur; "replace" / "accompany" = hochgeladene Datei (newfeatures.md C) */
+  /** "tracks" = Spur für Spur (nur noch in alten Songs); "replace" / "accompany" = hochgeladene Datei (newfeatures.md C) */
   mode?: GenerationMode;
   /** Bei mode "tracks" / "replace" / "accompany": die neuen Spuren, in Reihenfolge "Rhythmus zuerst" */
   tracks?: StemTrack[];
@@ -184,7 +184,7 @@ export interface Song {
   hidden: boolean;
   /** Beginn der Rechenzeit (ältere Songs: null) */
   started_at: string | null;
-  /** Anzahl fertiger Einzelspuren (Spur für Spur, herausgelöst …) */
+  /** Anzahl fertiger Einzelspuren (herausgelöst, ersetzt …) */
   stems: number;
   /** Wartende oder laufende Einzelspuren (z. B. Herauslösen auf einem fertigen Song) */
   stems_pending: number;
@@ -212,9 +212,7 @@ export interface GenerateRequest extends Sampling, LoraChoice {
   variants?: number;
   inference_steps?: number;
   lm_temperature?: number | null;
-  /** "tracks" = Spur für Spur (braucht das Spuren-Modell, siehe SettingsView.stems_available) */
-  mode?: GenerationMode;
-  tracks?: StemTrack[];
+  mode?: "full" | "cover";
   /** Bei mode "cover" */
   cover?: CoverSettings;
   /** Fehlt = ACE-Step; "stable", "minimax", YuE2 und LeVo 2 nur mit mode "full", "stable" mit Gesang braucht das Spuren-Modell (siehe SettingsView.yue2_available, levo2_available) */
@@ -272,7 +270,7 @@ export const STEM_TRACKS = [
 ] as const;
 /**
  * Restspur von Demucs: alles, was nicht Drums, Bass, Gesang (bzw. Gitarre, Klavier) ist. ACE-Step kennt sie nicht,
- * daher steht sie nicht in STEM_TRACKS (keine neue Version, kein Spur für Spur).
+ * daher steht sie nicht in STEM_TRACKS (keine neue Version).
  */
 export const OTHER_TRACK = "other";
 export type StemTrack = (typeof STEM_TRACKS)[number] | typeof OTHER_TRACK;
@@ -335,7 +333,7 @@ export function extractPreset(count: ExtractCount, instrumental: boolean): StemT
   return [...(instrumental ? EXTRACT_INSTRUMENTAL : EXTRACT_VOCAL)[count]];
 }
 /**
- * generated = Spur für Spur erzeugt, extracted = aus dem Song herausgelöst, replacement / accompaniment = zu einer
+ * generated = erzeugt (Stable Audio mit Gesang; früher Spur für Spur), extracted = aus dem Song herausgelöst, replacement / accompaniment = zu einer
  * hochgeladenen Datei, version = im Mixer neu erzeugte Version einer vorhandenen Spur (die alte bleibt erhalten)
  */
 export type StemKind = "generated" | "extracted" | "replacement" | "accompaniment" | "version";
@@ -463,7 +461,7 @@ export interface Settings {
 export interface SettingsView extends Settings {
   songs_dir_default: string;
   dit_xl_available: boolean;
-  /** Spuren-Modell (Base) liegt im Modellordner: Spur für Spur, Herauslösen, Ersetzen möglich */
+  /** Spuren-Modell (Base) liegt im Modellordner: Herauslösen, Ersetzen, neue Spuren möglich */
   stems_available: boolean;
   /** XL-Spuren-Modell liegt im Modellordner (in den Einstellungen wählbar) */
   stems_xl_available: boolean;
@@ -562,7 +560,7 @@ export interface SetupStatus {
   recommended_lm: LmSize;
   lm_options: { size: LmSize; mb: number; present: boolean }[];
   xl: { mb: number; present: boolean };
-  /** Spuren-Modell (Base): Spur für Spur, Herauslösen, Ersetzen */
+  /** Spuren-Modell (Base): Herauslösen, Ersetzen, neue Spuren */
   stems: { mb: number; present: boolean };
   /** XL-Spuren-Modell (XL-Base), nur über Einstellungen › Spuren-Modell nachladbar */
   stems_xl: { mb: number; present: boolean };

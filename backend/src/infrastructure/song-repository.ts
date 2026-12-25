@@ -161,7 +161,7 @@ export class SongRepository {
     this.db.run("UPDATE songs SET message=? WHERE id=?", message, id);
   }
 
-  /** Metadaten schon während der Erzeugung (Plan von "Spur für Spur"); markDone schreibt sie am Ende erneut. */
+  /** Metadaten schon während der Erzeugung (Plan); markDone schreibt sie am Ende erneut. */
   setResultMeta(id: string, resultMeta: string): void {
     this.db.run("UPDATE songs SET result_meta=? WHERE id=?", resultMeta, id);
   }

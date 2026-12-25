@@ -52,7 +52,6 @@ import { PresetService } from "./services/preset-service.ts";
 import { SetupService } from "./services/setup-service.ts";
 import { ExtractTracks } from "./services/extract.ts";
 import { ReplaceAccompany } from "./services/replace-accompany.ts";
-import { TrackByTrack } from "./services/track-by-track.ts";
 import { StableVocals } from "./services/stable-vocals.ts";
 import { StemService } from "./services/stem-service.ts";
 import { MidiService } from "./services/midi-service.ts";
@@ -130,7 +129,6 @@ async function main(): Promise<void> {
   // MIDI-Export: MuScriptor (audio.cpp) aus dem Mix oder je Spur, nur über install.command
   const muscriptor = new Muscriptor(config.muscriptorBin, config.muscriptorModelsDir, catalog.muscriptor.files, join(config.dataDir, "tmp"), config.platform);
   const stemsAvailable = () => Object.values(STEM_MODELS).some(modelInstalled);
-  const trackByTrack = new TrackByTrack({ stems, songs, storage, removeStems: (id) => stemService.removeForSong(id) });
   const demucs = new DemucsSeparator({
     binDir: config.demucsBinDir, modelsDir: config.modelsDir, tmpDir: join(config.dataDir, "tmp"), log, device: () => settings.get().demucs_device,
   });
@@ -151,7 +149,7 @@ async function main(): Promise<void> {
   void sources.removeUnused().catch((e: Error) => log(`Uploads aufräumen: ${e.message}`));
   const worker = new GenerationWorker({
     songs, settings, storage, engineFactory, yue2Factory, levo2Factory, stableAudioFactory, minimaxFactory, stableVocals, keepAwake: createKeepAwake(config.platform),
-    trackByTrack, extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
+    extract, replaceAccompany, versions, sources, nextStemJobSongId: () => stems.nextStemJobSongId(), log,
   });
   // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
   const engine = new EngineSupervisor({

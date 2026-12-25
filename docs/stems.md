@@ -2,7 +2,7 @@
 
 Überblick über die Spur-Funktionen in SONIQ: was man in der Oberfläche macht, und was im Hintergrund passiert.
 
-Alle drei Erzeugungs-Funktionen brauchen das **Spuren-Modell** `acestep-v15-base` (~2,5 GB). Das normale Song-Modell (SFT/Turbo) kann `extract` und `lego` nicht. Ohne die Datei sind die Features ausgegraut, mit Hinweis, wie man es bekommt: Installer-Frage bzw. `install --stems`
+Diese Funktionen brauchen das **Spuren-Modell** `acestep-v15-base` (~2,5 GB). Das normale Song-Modell (SFT/Turbo) kann `extract` und `lego` nicht. Ohne die Datei sind die Features ausgegraut, mit Hinweis, wie man es bekommt: Installer-Frage bzw. `install --stems`
 (Windows `.\install.ps1 -Stems`, Linux `./arch_linux.sh --stems`); in der Mac-App **Einstellungen › Spuren-Modell laden**
 oder das Häkchen in der ersten Einrichtung. Danach sind die Funktionen ohne Neuladen der Seite frei.
 
@@ -23,23 +23,13 @@ Grobe Dauer: etwa **75 Sekunden pro Spur und Minute Musik**.
 
 ---
 
-## Spur für Spur
+## Spur für Spur (entfernt)
 
-**Wo:** Create → Erzeugung „Spur für Spur“, Instrumente wählen.
-
-**Was passiert:** Ein neuer Song entsteht Instrument für Instrument. Jede Spur wird mit ACE-Step **`lego`** erzeugt — die Begleitung ist die Summe der bereits fertigen Spuren (die erste Spur auf Stille). Pro Spur geht nur der Spur-Prompt plus bereinigter Stil in die Caption (fremde Instrumente/Gesang werden aus dem Song-Text gestrichen), sonst würde die erste Spur auf Stille oft einen Mini-Mix erzeugen. Der Mix ist genau die Summe der Einzelspuren; es gibt kein nachträgliches Trennen.
-
-**Lyrics:** Sind Gesangsspuren gewählt und keine Lyrics eingegeben, schreibt das Sprachmodell sie vorab (Plan). Dafür
-bekommt es nur den Stil (Stichworte), nicht eine lange Beschreibung: Eine Analyse-Beschreibung wie „an energetic
-instrumental piece … guitar solos“ führte sonst zu Lyrics ohne gesungenen Text (nur `[Instrumental Section …]`), und die
-Gesangsspuren wurden wortlos. Hat der Plan weniger als vier gesungene Zeilen, fragt SONIQ mit anderem Seed erneut;
-nach drei Versuchen bricht der Song ab, bevor Spuren entstehen („Keine Lyrics vom Modell“), dann Lyrics selbst eingeben.
-
-**Ergebnis:** Bibliothek-Eintrag mit Fertig-Mix und einzelnen Spuren (`kind: generated`).
-
-**Fehler, Abbruch, Neustart:** Fertige Spuren bleiben. „Erneut versuchen“ macht bei der ersten fehlenden Spur weiter,
-mit demselben Plan (Tempo, Tonart, Takt, Länge, Lyrics) und denselben Seeds. Von vorn beginnt er nur, wenn der Plan
-nicht gespeichert ist (Songs aus älteren Versionen) und nicht alles davon selbst angegeben war.
+Bis Version 0.5.1 konnte SONIQ einen neuen Song Instrument für Instrument erzeugen (`lego`, die erste Spur auf Stille). Im
+Hörvergleich (Dezember 2026, Pop mit Gesang und Funk, je 60 s, gleiche Beschreibung, gleicher Seed) klang das nicht
+brauchbar und rechnete etwa 5-mal so lange wie der ganze Song (321–345 s statt 66–70 s). Besser: ganzen Song erzeugen, mit
+Demucs trennen, im Mixer einzelne Spuren neu erzeugen oder ergänzen. Alte Songs behalten ihre Spuren (`kind: generated`);
+ein abgebrochener lässt sich nicht mehr fortsetzen.
 
 ---
 

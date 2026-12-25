@@ -15,7 +15,6 @@ import { hasAccompany, hasReplace, type ReplaceAccompany } from "./replace-accom
 import { hasRepaint, runRepaint } from "./repaint.ts";
 import type { SourceAudio } from "./source-audio.ts";
 import { hasStableVocals, type StableVocals } from "./stable-vocals.ts";
-import { hasTracks, type TrackByTrack } from "./track-by-track.ts";
 import { runYue2Cover } from "./yue2-cover.ts";
 
 /** Was andere Services vom Worker brauchen: anstoßen und einen laufenden Auftrag abbrechen. */
@@ -40,8 +39,6 @@ export interface GenerationWorkerDeps {
   /** Songs mit Stable Audio und Gesang von ACE-Step */
   stableVocals: StableVocals;
   keepAwake: KeepAwake;
-  /** "Spur für Spur" (Songs mit params.mode "tracks") */
-  trackByTrack: TrackByTrack;
   extract: ExtractTracks;
   replaceAccompany: ReplaceAccompany;
   versions: StemVersions;
@@ -118,12 +115,8 @@ export class GenerationWorker implements JobRunner {
     try {
       const report = (msg: string) => songs.setProgress(songId, msg);
       const depth = wavDepthFor(settings.output_format);
-      if (hasTracks(params)) {
-        const result = await this.deps.trackByTrack.run(songId, params, engine, depth, report, abort.signal);
-        if (songs.status(songId) !== "running") return;
-        songs.markDone(songId, { file: result.file, engine: `${engine.name}+tracks`, resultMeta: JSON.stringify(result.meta), finishedAt: nowIso() });
-        return;
-      }
+      // Aus älteren Versionen: wartend oder „Erneut versuchen“
+      if (params.mode === "tracks") throw new EngineError("„Spur für Spur“ gibt es nicht mehr. Bitte als ganzen Song neu erzeugen.");
       if (hasReplace(params) || hasAccompany(params)) {
         const result = await this.deps.replaceAccompany.run(songId, params, engine, depth, report, abort.signal);
         if (songs.status(songId) !== "running") return;

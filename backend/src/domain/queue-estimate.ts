@@ -10,7 +10,7 @@ export interface RunRecord {
   finished_at: string | null;
   /** Länge der Musik in Sekunden (0 = unbekannt / Modell entscheidet) */
   duration: number;
-  /** Durchläufe des Klangmodells: 1 für einen ganzen Song, die Zahl der Spuren bei "Spur für Spur" */
+  /** Durchläufe des Klangmodells: 1 für einen ganzen Song, die Zahl der Spuren beim Ersetzen und Begleiten */
   units?: number | null;
   /** Engine ("ace", "yue2"); fehlt = ACE-Step */
   engine?: string | null;

@@ -6,7 +6,7 @@ ACE-Step 1.5 that SONIQ did not use before. Experiments in
 
 | # | Feature | In short | Status |
 |---|---|---|---|
-| B | **Track by track** | Generate a new song as separate tracks, one after the other, each fitting the ones before. The mix is the sum of the tracks. | ✅ done |
+| B | **Track by track** | Generate a new song as separate tracks, one after the other, each fitting the ones before. The mix is the sum of the tracks. | ❌ removed in December 2026 (listening test, see docs/stems.md) |
 | A | **Extract tracks** | Pull single tracks out of a finished song from the library. | ✅ done |
 | C | **Replace instruments / new accompaniment** | Upload a file; **extract the keepers first**, then `lego` replacements on their sum (or accompany an isolated take). | ✅ done |
 

@@ -6,7 +6,7 @@
 # Optionen:  --yes        keine Rückfragen, Empfehlung übernehmen
 #            --lm SIZE    Sprachmodell erzwingen: 0.6B, 1.7B oder 4B
 #            --xl         zusätzlich das XL-Klangmodell laden (5,3 GB, in den Einstellungen wählbar)
-#            --stems      zusätzlich das Spuren-Modell laden (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
+#            --stems      zusätzlich das Spuren-Modell laden (2,5 GB: Herauslösen, Ersetzen, neue Spuren)
 #            --xl-stems   zusätzlich das XL-Spuren-Modell laden (5,3 GB, in den Einstellungen wählbar)
 #            --yue2       zusätzlich die zweite Engine YuE2 bauen und laden (5,3 GB mit den Modellen für Cover, im Formular unter „Engine“)
 #            --stable-audio  zusätzlich die vierte Engine Stable Audio 3 bauen und laden (3,6 GB, nur Instrumentals; wer das
@@ -111,7 +111,7 @@ STEMS_FILE=$(echo "$MODEL_FILES" | grep 'v15-base' | cut -d: -f1)
 [ -f "$MODELS/$STEMS_FILE" ] && STEMS=1
 if [ "$STEMS" != 1 ] && [ "$AUTO" != 1 ]; then
   echo ""
-  echo "  Track model (optional extra, 2.5 GB): generate a song track by track, extract single tracks"
+  echo "  Track model (optional extra, 2.5 GB): extract, replace and add single tracks"
   echo "  from a song, or replace instruments in your own recording. Without it these features stay greyed out."
   read -r -p "  Download the track model as well? [Enter = no, y = yes] " a
   [[ "$a" =~ ^[yY] ]] && STEMS=1

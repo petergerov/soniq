@@ -65,6 +65,8 @@ supports everything they need (`src/task-types.h`, `tools/ace-server.cpp`), SONI
 
 ## Track by track
 
+**Removed in December 2026** after a listening test ([docs/stems.md](docs/stems.md)). Ideas 27–29 are only relevant for tracks in the mixer.
+
 Ideas 26–29 come from [ACE-Step-DAW](https://github.com/ace-step/ACE-Step-DAW) (2026-10-18, `src/services/generationPipeline.ts`).
 Its layer pipeline uses the same lego sampling as SONIQ (50 steps, shift 3.0, CFG 7.0). SONIQ already does two things
 better: one language-model plan up front, so tempo, key and lyrics agree across all tracks (the DAW plans per track), and

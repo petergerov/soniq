@@ -84,7 +84,7 @@ Bigger means song structure, tempo and lyrics are matched better. The sound mode
 
 > [!NOTE]
 > **Optional: track model.** The installer also asks whether to download the track model (2.5 GB, <kbd>Enter</kbd> = no).
-> It is needed for **track by track**, **Stem Separation** and **Replace / accompany**; without it these stay greyed out.
+> It is needed for **Stem Separation** with ACE-Step, **new tracks in the mixer** and **Replace / accompany**; without it these stay greyed out.
 > To add it later, run `./install.command --stems`.
 
 ## How long?

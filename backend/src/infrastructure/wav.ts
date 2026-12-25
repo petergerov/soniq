@@ -125,7 +125,7 @@ export function encodeWav(pcm: Pcm, depth: WavDepth = 16): Uint8Array {
   return out;
 }
 
-/** Stille in der Länge eines Songs (Start für "Spur für Spur"). */
+/** Stille in der Länge eines Songs (Playback, wenn keine andere Spur da ist). */
 export function silence(seconds: number, sampleRate = 48000, channels = 2): Pcm {
   return { sampleRate, channels, samples: new Float32Array(Math.round(seconds * sampleRate) * channels) };
 }

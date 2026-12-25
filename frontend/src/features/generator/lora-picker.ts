@@ -1,5 +1,5 @@
 // LoRA für das Klangmodell (ideas.md, Idee 25): Auswahl aus Katalog und eigenem Ordner, Stärke, Laden mit Fortschritt.
-// Nur für ACE-Step und nicht bei „Spur für Spur“ (siehe GeneratorForm.updateFields).
+// Nur für ACE-Step (siehe GeneratorForm.updateFields).
 import { MAX_LORA_SCALE, type LoraChoice, type LoraInfo, type LoraList } from "../../../../shared/api.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";

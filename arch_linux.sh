@@ -16,7 +16,7 @@
 #                          (rocm/hip empfohlen für AMD Radeon wie RX 9070 XT)
 #   --lm [0.6B|1.7B|4B]    Sprachmodellgröße festlegen
 #   --xl                   Zusätzlich das XL-Klangmodell herunterladen (5,3 GB)
-#   --stems                Zusätzlich das Spuren-Modell herunterladen (2,5 GB: Spur für Spur, Herauslösen, Ersetzen)
+#   --stems                Zusätzlich das Spuren-Modell herunterladen (2,5 GB: Herauslösen, Ersetzen, neue Spuren)
 #   --xl-stems             Zusätzlich das XL-Spuren-Modell herunterladen (5,3 GB, in den Einstellungen wählbar)
 #   --yue2                 Zusätzlich die zweite Engine YuE2 bauen und herunterladen (5,3 GB, ganze Songs und Cover)
 #   --no-browser           Browser beim Start nicht automatisch öffnen
@@ -76,7 +76,7 @@ while [ $# -gt 0 ]; do
       echo "                         (rocm/hip for AMD Radeon such as RX 9070 XT)"
       echo "  --lm [0.6B|1.7B|4B]    Force language model size"
       echo "  --xl                   Also download the XL sound model"
-      echo "  --stems                Also download the track model (track by track, extract, replace)"
+      echo "  --stems                Also download the track model (extract, replace, add tracks)"
       echo "  --yue2                 Also build and download the second engine YuE2 (5.3 GB, whole songs and covers)"
       echo "  --no-browser           Do not open the browser automatically"
       echo "  --help, -h             Show help"
@@ -677,7 +677,7 @@ installiere() {
   [ -f "$MODELS/$STEMS_FILE" ] && STEMS=1
   if [ "$STEMS" != 1 ] && [ "$AUTO" != 1 ]; then
     echo ""
-    echo "  Track model (optional extra, 2.5 GB): generate a song track by track, extract single tracks"
+    echo "  Track model (optional extra, 2.5 GB): extract, replace and add single tracks"
     echo "  from a song, or replace instruments in your own recording. Without it these features stay greyed out."
     read -r -p "  Download the track model as well? [Enter = no, y = yes]: " a
     [[ "$a" =~ ^[jJyY] ]] && STEMS=1

@@ -2,7 +2,7 @@
 import { COVER_LEVELS, type CoverSettings, type SongParams } from "../../../shared/api.ts";
 import { COVER_STEPS, type GeneratedAudio, type MusicEngine, type ProgressReporter } from "../domain/music-engine.ts";
 import type { SourceAudio } from "./source-audio.ts";
-import { planSong } from "./track-by-track.ts";
+import { planSong } from "./song-plan.ts";
 
 export function hasCover(params: SongParams): params is SongParams & { cover: CoverSettings } {
   return params.mode === "cover" && !!params.cover?.source;

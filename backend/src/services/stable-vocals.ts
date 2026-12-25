@@ -15,7 +15,7 @@ import { stableAudioDuration } from "../domain/stable-audio-request.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
 import type { StemRepository } from "../infrastructure/stem-repository.ts";
 import { conform, encodeWav, limitPeak, mix, parseWav, type Pcm, type WavDepth } from "../infrastructure/wav.ts";
-import { planSong, songMeta } from "./track-by-track.ts";
+import { planSong, songMeta } from "./song-plan.ts";
 
 export interface StableVocalsDeps {
   stems: StemRepository;

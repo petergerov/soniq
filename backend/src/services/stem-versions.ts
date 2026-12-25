@@ -9,7 +9,7 @@ import { newId, randomSeed } from "../domain/ids.ts";
 import type { MusicEngine, ProgressReporter } from "../domain/music-engine.ts";
 import { INSTRUMENTAL, nowIso } from "../domain/song.ts";
 import { formatElapsed, stemFileName, versionCaption, VOCAL_TRACKS, type StemRecord } from "../domain/stem.ts";
-import { sungLineCount } from "./track-by-track.ts";
+import { sungLineCount } from "./song-plan.ts";
 import type { SongRepository } from "../infrastructure/song-repository.ts";
 import type { SongStorage } from "../infrastructure/song-storage.ts";
 import type { StemRepository } from "../infrastructure/stem-repository.ts";
@@ -166,7 +166,7 @@ export class StemVersions {
   /**
    * Playback für die neue Version: alle anderen Spuren in ihrer hörbaren Version, beim Begleiten dazu die Aufnahme
    * (sie gehört zum Song). Beim Ersetzen bleibt die Vorlage draußen, darin steckt die alte Besetzung. Ohne andere
-   * Spuren: Stille in Songlänge, wie die erste Spur bei Spur für Spur.
+   * Spuren: Stille in Songlänge.
    */
   private async backing(songId: string, track: StemTrack, params: SongParams, duration: number, band?: string): Promise<Pcm> {
     const { stems, storage } = this.deps;

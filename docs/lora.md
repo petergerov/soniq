@@ -1,7 +1,7 @@
 # LoRAs für das Klangmodell
 
 Erstellen › **LoRA** lenkt das Klangmodell von ACE-Step auf ein Instrument oder einen Stil. Gilt für ganze Songs, Cover
-und Repaint, nicht für „Spur für Spur“ (rechnet mit dem Base-Modell), YuE2 und LeVo 2. Eine LoRA je Song, mehr lädt
+und Repaint, nicht für einzelne Spuren (rechnet das Base-Modell), YuE2 und LeVo 2. Eine LoRA je Song, mehr lädt
 acestep.cpp nicht.
 
 ## Aufbau

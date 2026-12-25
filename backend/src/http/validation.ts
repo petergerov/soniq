@@ -1,5 +1,5 @@
 // Prüft und normalisiert JSON-Eingaben, bevor sie an die Services gehen.
-import { COVER_LEVELS, MAX_LORA_SCALE, MIN_REPAINT_SECONDS, MUSIC_ENGINES, SAMPLING_DEFAULTS, type MusicEngineId, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type GenerationMode, type LoraChoice, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
+import { COVER_LEVELS, MAX_LORA_SCALE, MIN_REPAINT_SECONDS, MUSIC_ENGINES, SAMPLING_DEFAULTS, type MusicEngineId, SEPARATORS, SOLVERS, type Sampling, type AudioRef, type CoverSettings, type LoraChoice, VARIATION_AXES, type DemucsModel, type ExtractRequest, type NewVersionRequest, type PresetValues, type SongPatch, type StemTrack } from "../../../shared/api.ts";
 import { AXIS_MAX, MAX_VERSION_COUNT, MAX_VERSION_TEXT } from "../../../shared/track-variation.ts";
 import { isStemTrack, orderTracks } from "../domain/stem.ts";
 import type { GenerateCommand, RepaintCommand } from "../services/generation-service.ts";
@@ -100,29 +100,24 @@ function parseLora(input: Input): LoraChoice {
   return { adapter, adapter_scale: num(input, "adapter_scale", 1, { min: -MAX_LORA_SCALE, max: MAX_LORA_SCALE }) };
 }
 
-/** mode "tracks" mit mindestens einer bekannten Spur, "cover" mit Vorlage; sonst ganzer Song. */
 function engine(input: Input): MusicEngineId {
   const value = str(input, "engine", "ace");
   if (!(MUSIC_ENGINES as readonly string[]).includes(value)) invalid("engine", `one of ${MUSIC_ENGINES.join(", ")} expected`);
   return value as MusicEngineId;
 }
 
-function generationMode(input: Input): { mode: GenerationMode; tracks: StemTrack[]; cover: CoverSettings | null } {
+/** mode "cover" mit Vorlage, sonst ganzer Song. */
+function generationMode(input: Input): { mode: "full" | "cover"; cover: CoverSettings | null } {
   const mode = str(input, "mode", "full");
-  if (mode !== "full" && mode !== "tracks" && mode !== "cover") invalid("mode", '"full", "tracks" or "cover" expected');
-  if (mode === "full") return { mode, tracks: [], cover: null };
-  if (mode === "cover") {
-    const c = input.cover;
-    if (!c || typeof c !== "object") invalid("cover", "object expected");
-    const cover = c as Input;
-    return {
-      mode, tracks: [],
-      cover: { source: audioRef(cover.source, "cover.source"), closeness: num(cover, "closeness", 1, { integer: true, min: 1, max: COVER_LEVELS }) },
-    };
-  }
-  const tracks = input.tracks;
-  if (!Array.isArray(tracks) || !tracks.length || !tracks.every(isStemTrack)) invalid("tracks", "non-empty list of track names expected");
-  return { mode, tracks: orderTracks(tracks), cover: null };
+  if (mode !== "full" && mode !== "cover") invalid("mode", '"full" or "cover" expected');
+  if (mode === "full") return { mode, cover: null };
+  const c = input.cover;
+  if (!c || typeof c !== "object") invalid("cover", "object expected");
+  const cover = c as Input;
+  return {
+    mode,
+    cover: { source: audioRef(cover.source, "cover.source"), closeness: num(cover, "closeness", 1, { integer: true, min: 1, max: COVER_LEVELS }) },
+  };
 }
 
 /** Song der Bibliothek (song_id) oder hochgeladene Datei (upload aus POST /api/uploads) */
@@ -211,7 +206,7 @@ export function parseNewVersion(input: Input): NewVersionRequest {
   };
 }
 
-/** Neue Spur: Spurname (wie bei Spur für Spur) und dieselben Wünsche wie bei einer neuen Version. */
+/** Neue Spur: Spurname (STEM_TRACKS) und dieselben Wünsche wie bei einer neuen Version. */
 export function parseAddTrack(input: Input): NewVersionRequest & { track: StemTrack } {
   const track = input.track;
   if (!isStemTrack(track)) invalid("track", "track name expected");

@@ -135,16 +135,13 @@ Click a title to rename it. The line below shows **BPM · IT** (iterations) **·
 
 ## Single tracks
 
-Three features work with single instrument tracks (stems). They need the **track model** (2.5 GB): the installer asks
+These features work with single instrument tracks (stems). They need the **track model** (2.5 GB): the installer asks
 for it (or `install --stems`), the Mac app downloads it under **Gear › Track model**. Without it they are greyed out.
 There is also an **XL track model** (5.3 GB, 4 instead of 2 billion parameters, about twice as long): add it with
 `install --xl-stems` or, in the Mac app, under **Gear › Track model**. Standard stays the default: in a listening test
 its drums came out cleaner.
 Each track takes about as long as a whole song of the same length.
 
-- **Track by track** (Create › Generation): a new song built instrument by instrument, each track fitting the ones
-  before. The mix is exactly the sum of the tracks. If it stops (error, cancel, restart), **Retry** keeps the finished
-  tracks and continues with the first missing one.
 - **Stem Separation** (library, ⋮ menu of a song): split a finished song into tracks. **Demucs · 4 stems** (best quality:
   drums, bass, vocals, other) or **Demucs · 6 stems** (adds guitar and piano) split the actual mix, all tracks in one
   pass; WAV songs only. On a Mac both run on the GPU, a 2–3 minute song in about 10–15 seconds. Gear › Demucs ›

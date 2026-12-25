@@ -11,6 +11,7 @@ import { CoverSource } from "./cover-source.ts";
 import type { ExampleSong } from "./example-songs.ts";
 import { BubbleSlider } from "./bubble-slider.ts";
 import { EnginePicker } from "./engine-picker.ts";
+import { GenerationModePicker } from "./generation-mode-picker.ts";
 import { LoraPicker } from "./lora-picker.ts";
 import { LyricsEditor } from "./lyrics-editor.ts";
 import { PresetPicker } from "./preset-picker.ts";
@@ -18,7 +19,6 @@ import { PromptBlocks } from "./prompt-blocks.ts";
 import { SamplingControls } from "./sampling-controls.ts";
 import { isThemeId, promptBlock, randomPrompt, randomStyle, randomTitle, setPromptBlock, type DiceOptions, type ThemeId, varyPrompt, varyStyle } from "./random-content.ts";
 import { StyleAxisSliders } from "./style-axis-sliders.ts";
-import { TrackPicker } from "./track-picker.ts";
 import { VoicePicker } from "./voice-picker.ts";
 import { StyleChips } from "./style-chips.ts";
 
@@ -89,7 +89,7 @@ export class GeneratorForm {
   private readonly styleChips: StyleChips;
   private readonly styleAxes: StyleAxisSliders;
   private readonly voice: VoicePicker;
-  private readonly trackPicker: TrackPicker;
+  private readonly genMode: GenerationModePicker;
   private readonly coverSource: CoverSource;
   private readonly coverLyrics: CoverLyrics;
   private readonly sampling: SamplingControls;
@@ -136,8 +136,8 @@ export class GeneratorForm {
     this.sampling = new SamplingControls(deps.t);
     this.lora = new LoraPicker({ api: deps.api, t: deps.t });
     // Nach dem Lyrics-Editor: die Spurauswahl fragt ihn, ob "Instrumental" gewählt ist
-    this.trackPicker = new TrackPicker({ t: deps.t, instrumental: () => this.lyrics.instrumental, onModeChange: (mode) => this.modeChanged(mode) });
-    // Spur für Spur geht nur mit dem Spuren-Modell; die Einstellungen sagen, ob es da ist
+    this.genMode = new GenerationModePicker((mode) => this.modeChanged(mode));
+    // Gesang zu Stable Audio geht nur mit dem Spuren-Modell; die Einstellungen sagen, ob es da ist
     void deps.api.settings().then((s) => {
       setPackagedApp(s.packaged);
       this.setStemsAvailable(s.stems_available);
@@ -213,7 +213,7 @@ export class GeneratorForm {
    */
   applyExample(example: ExampleSong): void {
     this.applyPreset({ ...this.presetValues(), ...example.values });
-    if (this.trackPicker.current === "cover") this.trackPicker.setMode("full");
+    if (this.genMode.current === "cover") this.genMode.setMode("full");
     this.f.title.value = example.title;
     this.f.prompt.value = example.prompt;
     if (example.values.vocals === "song") this.lyrics.setOwn(example.lyrics);
@@ -269,10 +269,9 @@ export class GeneratorForm {
     this.engine.setAvailable("minimax", minimax);
   }
 
-  /** Spuren-Modell ist (jetzt) da bzw. fehlt: "Spur für Spur" und Gesang zu Stable Audio freigeben oder sperren. */
+  /** Spuren-Modell ist (jetzt) da bzw. fehlt: Gesang zu Stable Audio freigeben oder sperren. */
   setStemsAvailable(available: boolean): void {
     this.stemsAvailable = available;
-    this.trackPicker.setAvailable(available);
     this.updateFields();
   }
 
@@ -280,7 +279,6 @@ export class GeneratorForm {
   refreshTexts(): void {
     Object.values(this.sliders).forEach((s) => s.update());
     this.presets.refreshTexts();
-    this.trackPicker.refreshTexts();
     this.coverSource.refreshTexts();
     this.coverLyrics.refresh();
     this.sampling.refreshTexts();
@@ -302,7 +300,7 @@ export class GeneratorForm {
     this.lyrics.load(p.lyrics || "");
     this.engine.set(p.engine ?? "ace");
     this.coverSource.apply(p);
-    this.trackPicker.apply(p);
+    this.genMode.apply(p);
     this.sliders.duration.value = p.duration || DEFAULTS.duration;
     this.sliders.bpm.value = p.bpm || this.sliders.bpm.min;
     this.sliders.steps.value = p.inference_steps || DEFAULTS.inferenceSteps;
@@ -314,7 +312,7 @@ export class GeneratorForm {
     setSelect(this.f.keyscale, p.keyscale, true);
     setSelect(this.f.timesignature, p.timesignature);
     this.f.vocal_language.value = p.vocal_language || DEFAULTS.language;
-    this.f.seed.value = "";   // neuer Seed: mit dem alten käme bei gleichen Einstellungen derselbe Song (Spur für Spur bitgenau)
+    this.f.seed.value = "";   // neuer Seed: mit dem alten käme bei gleichen Einstellungen derselbe Song
     byId<HTMLDetailsElement>("advBox").open = true;
     scrollToTop();
   }
@@ -331,7 +329,7 @@ export class GeneratorForm {
     const name = song.title || song.caption.slice(0, 40);
     this.useCoverEngine();
     this.coverSource.set({ song_id: song.id, name, duration: song.result_meta?.duration || song.params.duration || 0 });
-    this.trackPicker.setMode("cover");
+    this.genMode.setMode("cover");
     this.f.title.value = this.deps.t("cover_title", name);
     this.sliders.bpm.value = this.sliders.bpm.min;
     setSelect(this.f.keyscale, "");
@@ -345,7 +343,7 @@ export class GeneratorForm {
    */
   async coverFile(file: File, r: AnalyzeResult | null): Promise<boolean> {
     this.useCoverEngine();
-    this.trackPicker.setMode("cover");
+    this.genMode.setMode("cover");
     const source = await this.coverSource.upload(file);
     if (!source) return false;
     const instrumental = this.lyrics.instrumental;
@@ -428,8 +426,8 @@ export class GeneratorForm {
    * bleibt das Tempo: es geht in die Partitur der Vorlage.
    */
   private engineChanged(engine: MusicEngineId): void {
-    const mode = this.trackPicker.current;
-    if (engine !== "ace" && (mode === "tracks" || (mode === "cover" && !this.covers(engine)))) this.trackPicker.setMode("full");
+    const mode = this.genMode.current;
+    if (engine !== "ace" && mode === "cover" && !this.covers(engine)) this.genMode.setMode("full");
     else this.updateFields();
   }
 
@@ -442,14 +440,13 @@ export class GeneratorForm {
 
   /** Felder und Erzeugungsarten passend zu Engine und Erzeugung zeigen */
   private updateFields(): void {
-    // Vor dem Aufbau der Engine-Auswahl (die Spurauswahl meldet sich schon im Konstruktor)
+    // Vor dem Aufbau der Engine-Auswahl (die Erzeugung meldet sich schon im Konstruktor)
     const engine = this.engine?.current ?? "ace";
     const other = engine !== "ace";
-    const cover = this.trackPicker?.current === "cover";
+    const cover = this.genMode?.current === "cover";
     byId("genModeBox").hidden = other && !this.covers(engine);
-    document.querySelector<HTMLElement>('[data-genmode="tracks"]')!.hidden = other;
     for (const id of ACE_ONLY_FIELDS) byId(id).hidden = other && !(id === "bpmBox" && cover) && !((engine === "stable" || engine === "minimax") && PROMPT_FIELDS.includes(id));
-    byId("loraBox").hidden = other || this.trackPicker?.current === "tracks";   // Spuren rechnet ein anderes Modell
+    byId("loraBox").hidden = other;
     this.lyrics?.setVocalsAvailable(engine !== "stable" || this.stemsAvailable);   // zu Stable Audio singt das Spuren-Modell von ACE-Step
     byId("coverEngineHint").hidden = engine !== "yue2" || !cover;
   }
@@ -476,7 +473,7 @@ export class GeneratorForm {
       inference_steps: this.sliders.steps.value,
       lm_temperature: this.sliders.temperature.value,
       engine: this.engine.current,
-      ...this.trackPicker.request,
+      mode: this.genMode.current,
       ...this.coverSource.request(),
       ...this.sampling.value,
       ...(byId("loraBox").hidden ? {} : this.lora.value),
@@ -594,7 +591,7 @@ export class GeneratorForm {
         return;
       }
       if (this.button.disabled) return;
-      if (this.trackPicker.current === "cover" && !this.coverSource.source) {
+      if (this.genMode.current === "cover" && !this.coverSource.source) {
         void errorDialog(this.deps.t, new Error(this.deps.t("cover_need_source")));
         return;
       }

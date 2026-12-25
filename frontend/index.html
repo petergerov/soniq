@@ -71,7 +71,7 @@
       <button type="button" id="similarBtn" class="sek rand similar" hidden title="Tempo, Tonart, Länge und Beschreibung der Analyse bleiben, der Stil wird neu gewürfelt" data-i18n-title="similar_tip"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1" fill="currentColor"/></svg><span data-i18n="similar">Ähnlich, aber anders</span></button>
     </div>
     <form id="genForm">
-      <div id="engineBox" class="field engine" hidden><span class="lbl" title="ACE-Step: schnell, alle Funktionen (Spur für Spur, Cover, Tempo und Tonart wählbar). YuE2: schreibt erst eine Partitur und singt sie dann, oft natürlicher, rechnet aber etwa doppelt so lange; Tempo, Tonart und Takt wählt es selbst. LeVo 2: warmer, akustischer Band-Klang, rechnet aber sehr lange (etwa 17-mal die Songlänge); nur für Forschung und private Nutzung. Stable Audio: sehr schnelle Band; den Gesang singt ACE-Step darüber. MiniMax-Music3: ganze Songs mit Gesang, rechnet aber sehr lange." data-i18n-title="engine_tip" data-i18n="engine">Engine</span>
+      <div id="engineBox" class="field engine" hidden><span class="lbl" title="ACE-Step: schnell, alle Funktionen (Cover, Tempo und Tonart wählbar). YuE2: schreibt erst eine Partitur und singt sie dann, oft natürlicher, rechnet aber etwa doppelt so lange; Tempo, Tonart und Takt wählt es selbst. LeVo 2: warmer, akustischer Band-Klang, rechnet aber sehr lange (etwa 17-mal die Songlänge); nur für Forschung und private Nutzung. Stable Audio: sehr schnelle Band; den Gesang singt ACE-Step darüber. MiniMax-Music3: ganze Songs mit Gesang, rechnet aber sehr lange." data-i18n-title="engine_tip" data-i18n="engine">Engine</span>
         <div class="seg" role="group" aria-label="Engine" data-i18n-aria="engine">
           <button type="button" class="sek" data-engine="ace" aria-pressed="true">ACE-Step</button>
           <button type="button" class="sek" data-engine="yue2" aria-pressed="false" hidden>YuE2</button>
@@ -92,14 +92,11 @@
         </div>
       </div>
 
-      <div id="genModeBox" class="field genmode"><span class="lbl" title="Ganzer Song: alles in einem Durchgang. Spur für Spur: jedes Instrument einzeln, danach im Mixer bearbeitbar. Cover: ein vorhandener Song in neuem Stil." data-i18n-title="gen_mode_tip" data-i18n="gen_mode">Erzeugung</span>
+      <div id="genModeBox" class="field genmode"><span class="lbl" title="Ganzer Song: alles in einem Durchgang. Cover: ein vorhandener Song in neuem Stil." data-i18n-title="gen_mode_tip" data-i18n="gen_mode">Erzeugung</span>
         <div class="seg" role="group" aria-label="Erzeugung" data-i18n-aria="gen_mode">
           <button type="button" class="sek" data-genmode="full" aria-pressed="true" data-i18n="gen_full">Ganzer Song</button>
-          <button type="button" class="sek" data-genmode="tracks" aria-pressed="false" data-i18n="gen_tracks">Spur für Spur</button>
           <button type="button" class="sek" data-genmode="cover" aria-pressed="false" title="Ein vorhandener Song oder eine Datei im neuen Stil: Aufbau und Länge bleiben" data-i18n-title="gen_cover_tip" data-i18n="gen_cover">Cover</button>
         </div>
-        <div id="trackChips" class="chips track-chips" hidden></div>
-        <span id="trackHint" class="small" hidden></span>
         <div id="coverBox" class="cover-box" hidden>
           <div class="src-row">
             <span id="coverSrc" class="src-chip"></span>
@@ -405,7 +402,7 @@
       <span class="small" id="ditHint" hidden data-i18n="dit_xl_missing"></span>
       <button type="button" id="ditGetXl" class="sek" hidden data-i18n="dit_xl_get">XL-Klangmodell laden (5,1 GB)</button>
     </label>
-    <div class="field"><span class="lbl" title="Nur für einzelne Spuren (z. B. nur Bass oder nur Schlagzeug): „Spur für Spur“, neue Version einer Spur, Herauslösen und Ersetzen. Ganze Songs und Cover rechnet das Klangmodell. Standard: 2 Mrd. Parameter. XL: 4 Mrd., rechnet etwa doppelt so lange und braucht mehr Speicher." data-i18n-title="stem_model_tip" data-i18n="stems_model">Spuren-Modell</span>
+    <div class="field"><span class="lbl" title="Nur für einzelne Spuren (z. B. nur Bass oder nur Schlagzeug): neue Version einer Spur, Herauslösen und Ersetzen. Ganze Songs und Cover rechnet das Klangmodell. Standard: 2 Mrd. Parameter. XL: 4 Mrd., rechnet etwa doppelt so lange und braucht mehr Speicher." data-i18n-title="stem_model_tip" data-i18n="stems_model">Spuren-Modell</span>
       <span class="small" id="stemsState"></span>
       <button type="button" id="stemsGet" class="sek" hidden data-i18n="stems_get">Spuren-Modell laden (2,5 GB)</button>
       <select name="stem_model" title="" data-i18n-title="stem_model_tip"><option value="standard" data-i18n="dit_standard">Standard</option><option value="xl" data-i18n="dit_xl">XL</option></select>
