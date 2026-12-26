@@ -8,12 +8,12 @@ Packages: **amd64** and **arm64** (from CI).
 
 ```bash
 # amd64 (x86_64)
-curl -LO https://github.com/petergerov/soniq/releases/download/v0.6.0/soniq_0.6.0_amd64.deb
-sudo apt install ./soniq_0.6.0_amd64.deb
+curl -LO https://github.com/petergerov/soniq/releases/download/v0.6.1/soniq_0.6.1_amd64.deb
+sudo apt install ./soniq_0.6.1_amd64.deb
 
 # arm64 (aarch64 — Graviton, Ampere, Pi 5, …)
-curl -LO https://github.com/petergerov/soniq/releases/download/v0.6.0/soniq_0.6.0_arm64.deb
-sudo apt install ./soniq_0.6.0_arm64.deb
+curl -LO https://github.com/petergerov/soniq/releases/download/v0.6.1/soniq_0.6.1_arm64.deb
+sudo apt install ./soniq_0.6.1_arm64.deb
 ```
 
 Pick the file that matches `dpkg --print-architecture` (`amd64` or `arm64`).
@@ -42,16 +42,16 @@ Same tag as always — CI attaches everything to one GitHub Release:
 
 ```bash
 # on main (or develop), version already in package.json
-git tag -a v0.6.0 -m "SONIQ 0.6.0"
-git push origin v0.6.0
+git tag -a v0.6.1 -m "SONIQ 0.6.1"
+git push origin v0.6.1
 ```
 
 That runs:
 
-- **Mac app** → `SONIQ-0.6.0.dmg`
-- **Debian server** (amd64 + arm64) → `soniq_0.6.0_amd64.deb`, `soniq_0.6.0_arm64.deb`
+- **Mac app** → `SONIQ-0.6.1.dmg`
+- **Debian server** (amd64 + arm64) → `soniq_0.6.1_amd64.deb`, `soniq_0.6.1_arm64.deb`
 
-If the tag already exists and you want to rebuild: delete and recreate (`git tag -d v0.6.0`, `git push origin :refs/tags/v0.6.0`, then tag/push again), or re-run the workflows on that tag in GitHub Actions.
+If the tag already exists and you want to rebuild: delete and recreate (`git tag -d v0.6.1`, `git push origin :refs/tags/v0.6.1`, then tag/push again), or re-run the workflows on that tag in GitHub Actions.
 
 ## Build locally
 
@@ -61,9 +61,9 @@ On amd64 or arm64 Debian/Ubuntu:
 sudo apt install build-essential cmake git curl xz-utils pkg-config \
   libvulkan-dev vulkan-tools glslang-tools glslc spirv-tools spirv-headers \
   patchelf fakeroot dpkg-dev
-VERSION=0.6.0 ./linux/build-deb.sh
-# → dist-linux/soniq_0.6.0_amd64.deb  or  …_arm64.deb
-sudo apt install ./dist-linux/soniq_0.6.0_$(dpkg --print-architecture).deb
+VERSION=0.6.1 ./linux/build-deb.sh
+# → dist-linux/soniq_0.6.1_amd64.deb  or  …_arm64.deb
+sudo apt install ./dist-linux/soniq_0.6.1_$(dpkg --print-architecture).deb
 ```
 
 CI also tries the LunarG Vulkan SDK (`humbletim/install-vulkan-sdk`); on arm64 apt `glslc` is the usual fallback.
