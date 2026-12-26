@@ -1,5 +1,5 @@
 // Typisierter Zugriff auf die HTTP-API des Backends. Einzige Stelle, die fetch() für /api benutzt.
-import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LoraList, MidiSource, NewVersionRequest, Preset, PresetValues, QueueInfo, RecognizedLyrics, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
+import type { AnalyzeResult, AudioRef, ErrorBody, ExtractRequest, FolderOverview, GenerateRequest, GenerateResponse, HealthInfo, LmSize, LoraList, MidiSource, NewVersionRequest, Preset, PresetValues, QueueInfo, RecognizedLyrics, RepaintRequest, SetupRequest, SetupStatus, Stem, StemIntent, StemTrack, Settings, SettingsView, Song, SongPatch, UpdateCheck, UpdateStatus } from "../../../shared/api.ts";
 
 export class ApiError extends Error {
   override name = "ApiError";
@@ -89,6 +89,7 @@ export class ApiClient {
 
   setup(): Promise<SetupStatus> { return this.send("GET", "/api/setup"); }
   startSetup(request: SetupRequest): Promise<SetupStatus> { return this.send("POST", "/api/setup", request); }
+  switchLm(lm: LmSize): Promise<SetupStatus> { return this.send("POST", "/api/setup/lm", { lm }); }
   addXl(): Promise<SetupStatus> { return this.send("POST", "/api/setup/xl"); }
   addStems(): Promise<SetupStatus> { return this.send("POST", "/api/setup/stems"); }
   addXlStems(): Promise<SetupStatus> { return this.send("POST", "/api/setup/stems-xl"); }

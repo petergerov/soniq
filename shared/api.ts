@@ -558,6 +558,10 @@ export interface SetupStatus {
   ram_gb: number;
   free_gb: number;
   recommended_lm: LmSize;
+  /** Eingerichtetes Sprachmodell; null = noch keins (oder eine eigene Datei) */
+  current_lm: LmSize | null;
+  /** Einstellungen › Sprachmodell: SONIQ kann es selbst laden und den Modellserver neu starten (App, Paket, Mac-Projektordner) */
+  lm_switchable: boolean;
   lm_options: { size: LmSize; mb: number; present: boolean }[];
   xl: { mb: number; present: boolean };
   /** Spuren-Modell (Base): Herauslösen, Ersetzen, neue Spuren */

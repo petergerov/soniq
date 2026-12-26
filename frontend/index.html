@@ -397,6 +397,10 @@
     <label class="field"><span class="lbl" title="So lange darf ein Song rechnen, bevor er abgebrochen wird." data-i18n-title="timeout_tip" data-i18n="timeout">Timeout (Min.)</span>
       <input name="timeout_minutes" type="number" min="1" max="600">
     </label>
+    <label class="field"><span class="lbl" title="" data-i18n-title="setup_lm_tip" data-i18n="setup_lm">Sprachmodell</span>
+      <select name="lm_size"></select>
+      <span class="small" id="lmHint" hidden></span>
+    </label>
     <label class="field"><span class="lbl" title="" data-i18n-title="dit_tip" data-i18n="dit">Klangmodell</span>
       <select name="dit"><option value="standard" data-i18n="dit_standard">Standard</option><option value="xl" data-i18n="dit_xl">XL</option></select>
       <span class="small" id="ditHint" hidden data-i18n="dit_xl_missing"></span>
@@ -466,7 +470,7 @@
 </dialog>
 
 <dialog id="setupDlg" class="setup">
-  <h2 class="col-title" data-i18n="setup_title">Willkommen bei SONIQ</h2>
+  <h2 class="col-title" id="setupTitle" data-i18n="setup_title">Willkommen bei SONIQ</h2>
   <div id="setupChoose">
     <p class="small" data-i18n="setup_intro">Vor dem ersten Song lädt SONIQ einmalig seine KI-Modelle und testet den Grafikchip deines Macs.</p>
     <div class="lbl" data-i18n="setup_lm">Sprachmodell</div>

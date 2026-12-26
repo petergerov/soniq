@@ -1,5 +1,5 @@
-// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Klangmodell, Spuren-Modell, Demucs, YuE2, LeVo 2, Stable Audio, Ausgabeformat, Song-Ordner.
-import type { OutputFormat } from "../../../../shared/api.ts";
+// Einstellungs-Dialog (Zahnrad): Server-Adressen, Timeout, Sprachmodell, Klangmodell, Spuren-Modell, Demucs, YuE2, LeVo 2, Stable Audio, Ausgabeformat, Song-Ordner.
+import type { LmSize, OutputFormat, SetupStatus } from "../../../../shared/api.ts";
 import type { ApiClient } from "../../core/api-client.ts";
 import { errorDialog } from "../../core/dialogs.ts";
 import { byId } from "../../core/dom.ts";
@@ -11,6 +11,7 @@ interface SettingsControls extends HTMLFormControlsCollection {
   lm_url: HTMLInputElement;
   timeout_minutes: HTMLInputElement;
   songs_dir: HTMLInputElement;
+  lm_size: HTMLSelectElement;
   dit: HTMLSelectElement;
   stem_model: HTMLSelectElement;
   output_format: HTMLSelectElement;
@@ -18,12 +19,16 @@ interface SettingsControls extends HTMLFormControlsCollection {
 }
 
 const DEFAULT_TIMEOUT = 30;
+const LM_HINT: Record<LmSize, string> = { "0.6B": "setup_lm_small", "1.7B": "setup_lm_medium", "4B": "setup_lm_large" };
 
 export class SettingsDialog {
   private readonly api: ApiClient;
   private readonly onOpen: () => void;
   private readonly onSaved: () => void;
   private readonly t: Translate;
+  private readonly onSwitchLm: (size: LmSize) => void;
+  /** Sprachmodelle und das eingerichtete, Stand beim Öffnen */
+  private setup: SetupStatus | undefined;
   private readonly onGetXl: () => void;
   private readonly onGetStems: () => void;
   private readonly onGetXlStems: () => void;
@@ -39,19 +44,22 @@ export class SettingsDialog {
   /**
    * @param onOpen   beim Öffnen (z. B. Update-Bereich zurücksetzen)
    * @param onSaved  nach dem Speichern (z. B. Serverstatus neu prüfen)
+   * @param onSwitchLm anderes Sprachmodell gespeichert: laden, testen, Modellserver neu starten (über die Einrichtung)
    * @param onGetXl  fertige App: XL-Klangmodell nachladen (über die Einrichtung)
    * @param onGetStems fertige App: Spuren-Modell nachladen (über die Einrichtung)
    * @param onGetXlStems fertige App: XL-Spuren-Modell nachladen (über die Einrichtung)
    * @param onGetDemucs fertige App: Demucs-Modelle nachladen (über die Einrichtung)
    * @param onGetYue2 fertige App: YuE2-Modelle nachladen (über die Einrichtung)
    */
-  constructor(api: ApiClient, t: Translate, onOpen: () => void, onSaved: () => void, onGetXl: () => void, onGetStems: () => void,
+  constructor(api: ApiClient, t: Translate, onOpen: () => void, onSaved: () => void, onSwitchLm: (size: LmSize) => void, onGetXl: () => void, onGetStems: () => void,
     onGetXlStems: () => void, onGetDemucs: () => void, onGetYue2: () => void) {
     this.api = api;
     this.t = t;
     this.onOpen = onOpen;
     this.onSaved = onSaved;
+    this.onSwitchLm = onSwitchLm;
     this.onGetXl = onGetXl;
+    this.f.lm_size.addEventListener("change", () => this.renderLmHint());
     this.onGetStems = onGetStems;
     this.onGetXlStems = onGetXlStems;
     this.onGetDemucs = onGetDemucs;
@@ -83,7 +91,9 @@ export class SettingsDialog {
   }
 
   async open(): Promise<void> {
-    const s = await this.api.settings();
+    const [s, setup] = await Promise.all([this.api.settings(), this.api.setup()]);
+    this.setup = setup;
+    this.renderLm(setup);
     this.f.server_url.value = s.server_url;
     this.f.lm_url.value = s.lm_url;
     this.f.timeout_minutes.value = String(s.timeout_minutes);
@@ -136,7 +146,32 @@ export class SettingsDialog {
     this.dialog.showModal();
   }
 
+  private renderLm(s: SetupStatus): void {
+    const { t } = this;
+    const select = this.f.lm_size;
+    select.replaceChildren(...s.lm_options.map((o) => {
+      const parts = [`${o.size} – ${t(LM_HINT[o.size])}`];
+      if (o.size === s.recommended_lm) parts.push(t("setup_recommended"));
+      if (!o.present) parts.push(t("lm_download", (o.mb / 1000).toFixed(1)));
+      return new Option(parts.join(" · "), o.size);
+    }));
+    select.value = s.current_lm ?? "";
+    select.disabled = !s.lm_switchable;
+    this.renderLmHint();
+  }
+
+  /** Was beim Speichern passiert, sobald ein anderes Sprachmodell gewählt ist. */
+  private renderLmHint(): void {
+    const s = this.setup;
+    if (!s) return;
+    const hint = byId("lmHint");
+    const changed = !!this.f.lm_size.value && this.f.lm_size.value !== s.current_lm;
+    hint.hidden = s.lm_switchable && !changed;
+    hint.textContent = this.t(s.lm_switchable ? "lm_switch_note" : "lm_switch_install");
+  }
+
   private async save(): Promise<void> {
+    const lm = this.f.lm_size.value as LmSize | "";
     try {
       await this.api.saveSettings({
         server_url: this.f.server_url.value.trim(),
@@ -149,6 +184,7 @@ export class SettingsDialog {
         ...(this.demucsCoreml ? { demucs_device: this.f.demucs_device.value === "cpu" ? "cpu" as const : "gpu" as const } : {}),
       });
       this.onSaved();
+      if (lm && this.setup?.lm_switchable && lm !== this.setup.current_lm) this.onSwitchLm(lm);
     } catch (err) {
       await errorDialog(this.t, err);
       void this.open();   // Eingaben korrigieren lassen

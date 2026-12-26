@@ -154,11 +154,12 @@ async function main(): Promise<void> {
   // Fertige App: Modellserver startet das Backend selbst, die Einrichtung lädt Modelle und testet den Grafikchip
   const engine = new EngineSupervisor({
     bin: config.engineBin, modelsDir: config.modelsDir, adaptersDir: config.adaptersDir, dataDir: config.dataDir,
-    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, yue2, yuePort: config.yuePort, log,
+    synthPort: config.synthPort, lmPort: config.lmPort, engineConf, yue2, yuePort: config.yuePort, external: !config.packaged, log,
   });
+  const songsBusy = () => songs.countActive() > 0 || stems.pendingStemJobs().length > 0;
   const loras = new LoraService({
     files: new LoraFiles(config.adaptersDir), ditInstalled: (model) => modelInstalled(DIT_MODELS[model]), serverUrl: () => settings.get().server_url,
-    busy: () => songs.countActive() > 0 || stems.pendingStemJobs().length > 0,
+    busy: songsBusy,
     restartEngine: config.packaged ? async () => { await engine.start(engineConf.get().mode || "single"); } : undefined, log,
   });
   const generation = new GenerationService({
@@ -184,7 +185,9 @@ async function main(): Promise<void> {
   });
   const setup = new SetupService({
     packaged: config.packaged, catalog, modelsDir: config.modelsDir, engineConf, engine, synthPort: config.synthPort,
-    demucsSupported: () => demucs.supported(), demucsCoremlSupported: () => demucs.coremlSupported(), yue2, log,
+    demucsSupported: () => demucs.supported(), demucsCoremlSupported: () => demucs.coremlSupported(), yue2,
+    canRestartEngine: config.packaged || config.platform === "darwin", songsBusy,
+    onLmChanged: () => { settings.save({ lm_model: engineConf.get().lmFile }); }, log,
   });
   const updates = new UpdateService({
     root: config.root, platform: config.platform, packaged: config.packaged, appVersion: config.appVersion, git: new Git(config.root), songs, launcher, port: config.port,
@@ -221,7 +224,7 @@ async function main(): Promise<void> {
   const shutdown = async () => {
     worker.stop();
     await server.close();
-    await engine.stop();
+    if (config.packaged) await engine.stop();   // Projektordner: stop.command beendet die Modellserver
     await working.catch(() => {});
     db.close();
     process.exit(0);

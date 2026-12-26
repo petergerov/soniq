@@ -180,6 +180,7 @@ Open them with the **gear** at the top right.
 |---|---|
 | **Synthesis server / Language model server** | Addresses of the model servers. The installer sets them, normally there's nothing to change. |
 | **Timeout** | How long a song may take before it is aborted (minutes). |
+| **Language model** | 0.6B, 1.7B or 4B; the one that fits your memory is marked as recommended. When you save, SONIQ downloads the model if it is missing, tests it (1–2 minutes) and restarts the model server. Not possible while songs are running. In a project folder on Windows or Linux, run install again instead. |
 | **Sound model** | Standard or, if installed, XL (better sound, about twice as slow). |
 | **Output format** | File format of new songs: **WAV 16 bit** (default, lossless, plays everywhere), **WAV 24 bit** or **WAV 32 bit float** for further editing (larger files), **MP3** with 320, 192 or 128 kbit/s to save space. |
 | **Song folder** | Where finished songs are stored, see below. |

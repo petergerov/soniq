@@ -55,6 +55,15 @@ export class SetupDialog {
     }
   }
 
+  /** Einstellungen › Sprachmodell: anderes laden (falls es fehlt), testen und den Modellserver neu starten. */
+  async switchLm(size: LmSize): Promise<void> {
+    try {
+      this.show(await this.api.switchLm(size));
+    } catch (e) {
+      void errorDialog(this.t, e);
+    }
+  }
+
   /** Fertige App, Einstellungen › Klangmodell: XL nachladen; zeigt den Fortschritt wie bei der Einrichtung. */
   async addXl(): Promise<void> {
     try {
@@ -116,9 +125,18 @@ export class SetupDialog {
   private show(s: SetupStatus): void {
     const first = !this.status;
     this.status = s;
-    if (!this.dialog.open) this.dialog.showModal();
+    if (!this.dialog.open) {
+      byId("setupTitle").hidden = !s.needed;   // „Willkommen“ nur bei der ersten Einrichtung, nicht beim Nachladen
+      this.dialog.showModal();
+    }
     if (s.phase === "done" && !s.needed) return this.finish();
     const busy = this.busy(s);
+    // Nachladen abgebrochen oder gescheitert: SONIQ ist weiter eingerichtet, also zurück statt zur ersten Auswahl
+    if (!busy && !s.needed) {
+      this.finish();
+      if (s.phase === "error") void errorDialog(this.t, new Error(this.errorText(s.error)));
+      return;
+    }
     byId("setupChoose").hidden = busy;
     byId("setupProgress").hidden = !busy;
     const error = byId("setupError");

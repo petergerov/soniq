@@ -1,11 +1,13 @@
 // Startet und stoppt den Modellserver (acestep.cpp) für die fertige App. Bei Installationen aus dem
-// Projektordner machen das die Skripte start/stop, dort wird diese Klasse nicht benutzt.
+// Projektordner machen das die Skripte start/stop; dort startet diese Klasse ihn nur nach einem Wechsel des
+// Sprachmodells neu (external, nur macOS).
 // Modus "split": zusätzlich ein Sprachmodell-Server auf der CPU (für Grafikchips, auf denen es falsch rechnet).
 // Liegen yue-server und die YuE2-Modelle bereit, startet daneben die zweite Engine (ein Fehler dort stoppt ACE nicht).
-import { spawn, type ChildProcess } from "node:child_process";
+import { execFile, spawn, type ChildProcess } from "node:child_process";
 import { mkdirSync, openSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
+import { promisify } from "node:util";
 import type { EngineConf, EngineMode } from "./engine-conf.ts";
 import type { Yue2Install } from "./yue2-install.ts";
 
@@ -21,8 +23,12 @@ export interface EngineSupervisorDeps {
   /** Zweite Engine YuE2 (yue-server und Modelle) */
   yue2: Yue2Install;
   yuePort: number;
+  /** Projektordner: die Server gehören den Skripten start/stop und überleben die Web-App; YuE2 bleibt unberührt */
+  external: boolean;
   log: (message: string) => void;
 }
+
+const run = promisify(execFile);
 
 const START_TIMEOUT_MS = 120_000;
 const STOP_TIMEOUT_MS = 5_000;
@@ -58,13 +64,14 @@ export class EngineSupervisor {
 
   /** Startet die Server für den Modus (laufende eigene werden vorher beendet) und wartet, bis sie antworten. */
   async start(mode: EngineMode): Promise<void> {
-    await this.stop();
+    if (this.deps.external) await this.stopExternal();
+    else await this.stop();
     const { synthPort, lmPort } = this.deps;
     const track = (child: ChildProcess) => { this.children.push(child); };
     await this.launch(this.deps.bin, synthPort, "ace-server.log", this.aceArgs(synthPort, [], true), track);
     // --device gibt es seit acestep.cpp 6013134; App und Debian-Paket bringen ihren Build in ACESTEP_REV mit
     if (mode === "split") await this.launch(this.deps.bin, lmPort, "ace-lm.log", this.aceArgs(lmPort, ["--device", "CPU"], false), track);
-    await this.startYue2();
+    if (!this.deps.external) await this.startYue2();
   }
 
   /**
@@ -93,6 +100,33 @@ export class EngineSupervisor {
     this.children = [];
     this.yue2Child = undefined;
     await this.stopChildren(children);
+  }
+
+  /** Vom Skript gestartete ace-server auf unseren Ports beenden (macOS: lsof); andere Programme dort bleiben. */
+  private async stopExternal(): Promise<void> {
+    for (const port of [this.deps.synthPort, this.deps.lmPort]) {
+      const listeners = async (): Promise<number[]> => {
+        const out = await run("lsof", ["-nP", `-iTCP:${port}`, "-sTCP:LISTEN", "-t"]).then((r) => r.stdout, () => "");   // nichts gefunden = Fehlercode
+        const pids: number[] = [];
+        for (const pid of out.split("\n").filter(Boolean)) {
+          const comm = await run("ps", ["-o", "comm=", "-p", pid]).then((r) => r.stdout.trim(), () => "");
+          if (basename(comm) === basename(this.deps.bin)) pids.push(Number(pid));
+        }
+        return pids;
+      };
+      const signal = (pids: number[], name: NodeJS.Signals) => pids.forEach((pid) => {
+        try { process.kill(pid, name); } catch { /* schon beendet */ }
+      });
+      signal(await listeners(), "SIGTERM");
+      const deadline = Date.now() + STOP_TIMEOUT_MS;
+      let left = await listeners();
+      while (left.length && Date.now() < deadline) {
+        await sleep(250);
+        left = await listeners();
+      }
+      signal(left, "SIGKILL");
+      if (left.length) await sleep(500);
+    }
   }
 
   private async stopChildren(children: ChildProcess[]): Promise<void> {
@@ -131,8 +165,10 @@ export class EngineSupervisor {
     }
     const logPath = join(this.deps.dataDir, logName);
     const out = openSync(logPath, "a");
-    const child = spawn(bin, args, { stdio: ["ignore", out, out] });
-    track(child);
+    const { external } = this.deps;
+    const child = spawn(bin, args, { stdio: ["ignore", out, out], detached: external });
+    if (external) child.unref();
+    else track(child);
     let failure: Error | undefined;
     child.once("error", (e) => { failure = e; });
     child.once("exit", (code) => { failure ??= new Error(`model server exited (${code ?? "signal"})`); });

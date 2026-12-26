@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { mkdirSync, statfsSync } from "node:fs";
 import { rm } from "node:fs/promises";
 import { totalmem } from "node:os";
+import { setTimeout as sleep } from "node:timers/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { LmSize, SetupRequest, SetupStatus } from "../../../shared/api.ts";
@@ -31,6 +32,12 @@ export interface SetupServiceDeps {
   demucsCoremlSupported: () => boolean;
   /** Zweite Engine YuE2: yue-server und Modelle */
   yue2: Yue2Install;
+  /** Kann SONIQ den Modellserver selbst neu starten? (App und Paket immer, Projektordner nur auf dem Mac) */
+  canRestartEngine: boolean;
+  /** Rechnet oder wartet gerade ein Song? Dann startet der Modellserver nicht neu */
+  songsBusy: () => boolean;
+  /** Nach einem Wechsel des Sprachmodells: alten Wert aus den Einstellungen entfernen, engine.conf gilt */
+  onLmChanged: () => void;
   log: (message: string) => void;
 }
 
@@ -97,6 +104,8 @@ export class SetupService {
       ram_gb: ramGb,
       free_gb: Math.floor(this.freeMb() / 1000),
       recommended_lm: recommendedLm(ramGb),
+      current_lm: this.configuredLm() ?? null,
+      lm_switchable: this.deps.canRestartEngine,
       lm_options: LM_SIZES.map((size) => ({ size, mb: lmFile(catalog, size)?.mb ?? 0, present: this.has(lmFileName(size)) })),
       xl: { mb: xl?.mb ?? 0, present: !!xl && this.has(xl.name) },
       stems: { mb: stems?.mb ?? 0, present: !!stems && this.has(stems.name) },
@@ -216,9 +225,30 @@ export class SetupService {
     return this.start({ lm: this.currentLm(), xl: false, stems_xl: true });
   }
 
+  /**
+   * Anderes Sprachmodell (Einstellungen › Sprachmodell): fehlende Datei laden, Grafikchip damit testen und den
+   * Modellserver neu starten. So ist auch das bisherige Modell aus dem Speicher (--keep-loaded).
+   */
+  switchLm(size: LmSize): SetupStatus {
+    if (!this.deps.canRestartEngine) throw new AppError("bad_request", "setup_unavailable");
+    if (this.busy) throw new AppError("conflict", "setup_busy");
+    if (this.deps.songsBusy()) throw new AppError("conflict", "busy");
+    const file = lmFile(this.deps.catalog, size);
+    const missing = file && !this.has(file.name) ? [file] : [];
+    this.checkDisk(missing);
+    this.error = "";
+    this.abort = new AbortController();
+    void this.run(size, [], missing, this.abort.signal);
+    return this.status();
+  }
+
+  private configuredLm(): LmSize | undefined {
+    return LM_SIZES.find((s) => lmFileName(s) === this.deps.engineConf.get().lmFile);
+  }
+
   /** Eingerichtetes Sprachmodell (für das Nachladen einzelner Modelle) */
   private currentLm(): LmSize {
-    const size = LM_SIZES.find((s) => lmFileName(s) === this.deps.engineConf.get().lmFile);
+    const size = this.configuredLm();
     if (!this.deps.packaged || !size) throw new AppError("bad_request", "setup_unavailable");
     return size;
   }
@@ -273,17 +303,26 @@ export class SetupService {
       // Grafik-Selbsttest wie im Installer: rechnet das Sprachmodell auf dem Grafikchip richtig? Sonst auf die CPU.
       const lm = lmFileName(size);
       const conf = engineConf.get();
+      // Während des Ladens kann ein Song dazugekommen sein: der Neustart würde ihn abbrechen
+      while (this.deps.songsBusy()) await sleep(1000, undefined, { signal });
       let mode: EngineMode;
       if (conf.mode && conf.lmFile === lm && conf.testedRev === catalog.acestepRev) {
         mode = conf.mode;
       } else {
         this.phase = "testing";
-        await engine.start("single");
+        try {
+          await engine.start("single");
+        } catch (e) {
+          // Bisherige Einrichtung wieder starten, sonst stünde SONIQ ohne Modellserver da
+          if (conf.mode) await engine.start(conf.mode).catch(() => {});
+          throw e;
+        }
         const result = await languageModelWorks(`http://127.0.0.1:${this.deps.synthPort}`, lm);
         log(`Self-test: ${result.summary}`);
         mode = result.ok ? "single" : "split";
       }
       engineConf.save({ mode, lmFile: lm, testedRev: catalog.acestepRev });
+      if (conf.lmFile !== lm) this.deps.onLmChanged();
 
       this.phase = "starting";
       await engine.start(mode);   // startet neu: der Server liest die Modellliste nur beim Start

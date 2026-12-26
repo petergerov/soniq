@@ -76,6 +76,10 @@ if   [ "$RAM_GB" -lt 12 ]; then EMPF="0.6B"
 elif [ "$RAM_GB" -lt 24 ]; then EMPF="1.7B"
 else                            EMPF="4B"
 fi
+# Schon eingerichtet (auch über Einstellungen › Sprachmodell): diese Wahl ist die Vorgabe
+EMPF_TEXT="recommended"
+ALT_LM=$(sed -n 's/^LM_FILE=acestep-5Hz-lm-\(.*\)-Q8_0\.gguf$/\1/p' "$CONF" 2>/dev/null | tail -1)
+case "$ALT_LM" in 0.6B|1.7B|4B) EMPF="$ALT_LM"; EMPF_TEXT="as before" ;; esac
 if [ -z "$LM_SIZE" ]; then
   LM_SIZE="$EMPF"
   if [ "$AUTO" != 1 ]; then
@@ -84,7 +88,7 @@ if [ -z "$LM_SIZE" ]; then
     echo "    1) 0.6B  – 0.7 GB, for 8 GB RAM"
     echo "    2) 1.7B  – 2.0 GB, for 16 GB"
     echo "    3) 4B    – 4.5 GB, from 24 GB"
-    read -r -p "  Choice [Enter = $EMPF recommended] " a
+    read -r -p "  Choice [Enter = $EMPF $EMPF_TEXT] " a
     case "$a" in 1) LM_SIZE="0.6B" ;; 2) LM_SIZE="1.7B" ;; 3) LM_SIZE="4B" ;; esac
   fi
 fi
